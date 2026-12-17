@@ -1,0 +1,169 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Cliente" section="clientes">
+  <a href="/admin/clientes" class="text-sm font-semibold text-primary hover:underline">← Clientes</a>
+  <div data-customer class="mt-4"><div class="panel h-40 animate-pulse"></div></div>
+</AdminLayout>
+
+<script>
+  import { api, cop, esc, fmtDate, statusBadge, type OrderStatus } from '../../lib/api';
+  import { errorMessage, qs, requireSession, toast } from '../../lib/admin';
+
+  interface Customer {
+    id: string;
+    fullName: string;
+    phone: string;
+    email: string | null;
+    documentId: string | null;
+    institution: string | null;
+    city: string | null;
+    department: string | null;
+    address: string | null;
+    tags: string[];
+    hasAccount: boolean;
+    accountEmail: string | null;
+    lastLoginAt: string | null;
+    createdAt: string;
+    whatsappUrl: string;
+    paidTotalCop: number;
+    orders: { code: string; status: OrderStatus; statusLabel: string; totalCop: number | null; paidCop: number; createdAt: string }[];
+    notes: { id: string; body: string; createdAt: string; author: { name: string } | null }[];
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-customer]')!;
+  const id = qs('id') ?? '';
+  let c: Customer;
+
+  const fields: [keyof Customer, string, string?][] = [
+    ['fullName', 'Nombre'],
+    ['phone', 'Celular (con indicativo)', 'tel'],
+    ['email', 'Correo', 'email'],
+    ['documentId', 'Cédula / NIT'],
+    ['institution', 'Institución'],
+    ['department', 'Departamento'],
+    ['city', 'Ciudad'],
+    ['address', 'Dirección'],
+  ];
+
+  const render = () => {
+    document.title = `${c.fullName} · CRM`;
+    root.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 class="text-2xl font-extrabold">${esc(c.fullName)}</h2>
+        <p class="text-sm text-muted">Cliente desde ${fmtDate(c.createdAt, false)} · ${c.orders.length} pedido(s) · Pagado ${cop(c.paidTotalCop, '$0')}</p>
+        <p class="mt-2 text-sm">${
+          c.hasAccount
+            ? `<span class="rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800 ring-1 ring-emerald-200">Con cuenta</span> <span class="text-muted">${esc(c.accountEmail)}${c.lastLoginAt ? ` · último ingreso ${fmtDate(c.lastLoginAt)}` : ''}</span>`
+            : '<span class="rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-700 ring-1 ring-slate-200">Invitado (sin cuenta)</span>'
+        }</p>
+      </div>
+      <div class="flex gap-2">
+        ${c.hasAccount ? '<button type="button" data-reset class="btn btn-outline btn-sm">Restablecer contraseña</button>' : ''}
+        <a href="${esc(c.whatsappUrl)}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">WhatsApp</a>
+      </div>
+    </div>
+
+    <div class="mt-6 grid gap-6 xl:grid-cols-[1fr_400px]">
+      <div class="grid content-start gap-6">
+        <section class="panel overflow-x-auto">
+          <h3 class="text-lg font-bold">Pedidos</h3>
+          <table class="mt-4 w-full min-w-[520px] text-left text-[15px]"><tbody class="divide-y divide-line">
+            ${
+              c.orders.length
+                ? c.orders
+                    .map(
+                      (o) => `<tr>
+                <td class="py-3 pr-3"><a class="font-mono font-bold text-primary hover:underline" href="/admin/pedido?codigo=${esc(o.code)}">${esc(o.code)}</a></td>
+                <td class="py-3 pr-3">${statusBadge(o.status, o.statusLabel)}</td>
+                <td class="py-3 pr-3 text-right font-semibold tabular-nums">${cop(o.totalCop, '—')}</td>
+                <td class="py-3 text-right text-sm text-muted">${fmtDate(o.createdAt)}</td></tr>`,
+                    )
+                    .join('')
+                : '<tr><td class="py-3 text-muted">Sin pedidos.</td></tr>'
+            }
+          </tbody></table>
+        </section>
+
+        <section class="panel">
+          <h3 class="text-lg font-bold">Notas de seguimiento</h3>
+          <form data-note class="mt-4 grid gap-3">
+            <textarea class="field" name="body" rows="3" maxlength="2000" required placeholder="Llamada, acuerdo, preferencia del cliente…"></textarea>
+            <button class="btn btn-dark justify-self-start" type="submit">Agregar nota</button>
+          </form>
+          <ul class="mt-6 grid gap-4">
+            ${c.notes
+              .map(
+                (n) => `<li class="rounded-2xl bg-bg p-4">
+              <p class="whitespace-pre-line">${esc(n.body)}</p>
+              <p class="mt-2 text-xs text-muted">${fmtDate(n.createdAt)}${n.author ? ` · ${esc(n.author.name)}` : ''}</p></li>`,
+              )
+              .join('') || '<li class="text-muted">Sin notas.</li>'}
+          </ul>
+        </section>
+      </div>
+
+      <form class="panel grid content-start gap-3" data-edit>
+        <h3 class="text-lg font-bold">Datos</h3>
+        ${fields
+          .map(
+            ([k, label, type]) => `<div><label class="field-label" for="f-${k}">${label}</label>
+          <input class="field" id="f-${k}" name="${k}" type="${type ?? 'text'}" value="${esc(c[k] ?? '')}" /></div>`,
+          )
+          .join('')}
+        <div><label class="field-label" for="f-tags">Etiquetas (separadas por coma)</label>
+          <input class="field" id="f-tags" name="tags" value="${esc(c.tags.join(', '))}" placeholder="mayorista, universidad…" /></div>
+        <button class="btn btn-outline mt-2" type="submit">Guardar cambios</button>
+      </form>
+    </div>`;
+  };
+
+  root.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const data = new FormData(form);
+    try {
+      if (form.matches('[data-note]')) {
+        const { note } = await api<{ note: Customer['notes'][number] }>(`/admin/customers/${id}/notes`, { method: 'POST', json: { body: data.get('body') } });
+        c.notes.unshift(note);
+        toast('Nota agregada');
+      } else {
+        const body: Record<string, unknown> = {};
+        for (const [k] of fields) body[k] = String(data.get(k) ?? '').trim() || (k === 'fullName' || k === 'phone' ? undefined : null);
+        body.tags = String(data.get('tags') ?? '')
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean);
+        const { customer } = await api<{ customer: Partial<Customer> }>(`/admin/customers/${id}`, { method: 'PATCH', json: body });
+        Object.assign(c, customer);
+        toast('Cliente actualizado');
+      }
+      render();
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    }
+  });
+
+  root.addEventListener('click', async (e) => {
+    if (!(e.target as HTMLElement).closest('[data-reset]')) return;
+    // Contraseña temporal aleatoria; el staff se la envía al cliente por WhatsApp.
+    const temp = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('') + '-' + String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000));
+    if (!confirm(`¿Asignar una contraseña temporal a ${c.fullName}? Deberás enviársela por WhatsApp.`)) return;
+    try {
+      await api(`/admin/customers/${id}/password`, { method: 'POST', json: { password: temp } });
+      prompt('Contraseña temporal (cópiala y envíala al cliente; pídele cambiarla en Mi cuenta):', temp);
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    }
+  });
+
+  await requireSession();
+  try {
+    c = (await api<{ customer: Customer }>(`/admin/customers/${encodeURIComponent(id)}`)).customer;
+    render();
+  } catch (e) {
+    root.innerHTML = `<div class="panel text-center text-muted">${esc(errorMessage(e))}</div>`;
+  }
+</script>

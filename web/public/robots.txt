@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /verificacion
+
+Sitemap: https://aminoone.co/sitemap-index.xml

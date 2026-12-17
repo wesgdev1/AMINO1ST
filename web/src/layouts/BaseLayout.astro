@@ -1,0 +1,83 @@
+---
+import '@fontsource-variable/inter';
+import '../styles/global.css';
+import { site, VERIFICATION_COOKIE } from '../config/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Excluir de buscadores. */
+  noindex?: boolean;
+  /** Redirige a /verificacion si el visitante no ha confirmado edad y uso. */
+  requireVerification?: boolean;
+  image?: string;
+}
+
+const {
+  title,
+  description = site.description,
+  noindex = false,
+  requireVerification = false,
+  image,
+} = Astro.props;
+
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · Péptidos para investigación científica`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = image ? new URL(image, Astro.site) : undefined;
+const cookieName = VERIFICATION_COOKIE;
+---
+
+<!doctype html>
+<html lang={site.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta name="theme-color" content="#F5F7FA" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content={site.locale} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="application/ld+json" set:html={JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: site.name,
+      url: Astro.site?.toString(),
+      description: site.description,
+      areaServed: 'CO',
+    })} />
+
+    <script is:inline>
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion-ok');
+    </script>
+    {
+      requireVerification && (
+        <script is:inline define:vars={{ cookieName }}>
+          if (!document.cookie.split('; ').some((c) => c === cookieName + '=1')) {
+            var next = encodeURIComponent(location.pathname + location.search);
+            location.replace('/verificacion?next=' + next);
+          }
+        </script>
+      )
+    }
+    <slot name="head" />
+  </head>
+  <body class="min-h-dvh bg-bg text-brand-black">
+    <a
+      href="#contenido"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2 focus:shadow-soft"
+      >Saltar al contenido</a
+    >
+    <slot />
+  </body>
+</html>

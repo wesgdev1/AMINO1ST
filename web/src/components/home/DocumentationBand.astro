@@ -1,0 +1,47 @@
+---
+import FloatingVials, { type FloatingVial } from '../ui/FloatingVials.astro';
+import { productBySlug } from '../../data/catalog';
+
+const v = (slug: string) => productBySlug(slug).vial;
+const vials: FloatingVial[] = [
+  { image: v('tesamorelin'), x: 6, y: 18, w: 7, rotate: -16, depth: 0.6 },
+  { image: v('ghk-cu'), x: 25, y: 9, w: 6, rotate: 22, depth: 0.3, hideOnMobile: true },
+  { image: v('nad'), x: 5, y: 62, w: 6.5, rotate: 18, depth: 0.45, hideOnMobile: true },
+  { image: v('retatrutide'), x: 16, y: 88, w: 7.5, rotate: -10, depth: 0.8 },
+  { image: v('tesamorelin'), x: 71, y: 8, w: 5.5, rotate: 8, depth: 0.25, hideOnMobile: true },
+  { image: v('nad'), x: 93, y: 20, w: 7, rotate: -18, depth: 0.7 },
+  { image: v('ghk-cu'), x: 80, y: 86, w: 7, rotate: 14, depth: 0.55 },
+  { image: v('retatrutide'), x: 96, y: 68, w: 6, rotate: -22, depth: 0.4, hideOnMobile: true },
+];
+---
+
+<section
+  id="documentacion"
+  class="relative isolate scroll-mt-28 overflow-hidden bg-[linear-gradient(180deg,#eef4ff,#e8f1ff)] py-28 sm:py-40"
+  aria-labelledby="doc-title"
+>
+  <FloatingVials items={vials} maxWidth={180} class="-z-10 max-sm:opacity-60" />
+
+  <div class="mx-auto max-w-3xl px-6 text-center">
+    <p class="text-[13px] font-semibold tracking-[0.2em] text-muted uppercase" data-reveal>Transparencia antes del pedido</p>
+    <h2
+      id="doc-title"
+      class="mt-5 text-5xl font-extrabold leading-[1.02] tracking-display text-brand-black sm:text-7xl"
+      data-reveal
+    >
+      Un catálogo construido sobre <span class="font-light text-primary italic">documentación.</span>
+    </h2>
+    <div class="mx-auto mt-12 max-w-2xl rounded-[32px] border border-white bg-surface/85 p-8 shadow-card backdrop-blur-md sm:p-10" data-reveal>
+      <p class="text-lg leading-relaxed text-brand-black/80">
+        Cada compuesto cuenta con su ficha de presentación y la documentación disponible de su lote, para que tu
+        laboratorio pueda revisarla antes de solicitar el pedido.
+      </p>
+      <a
+        href="#catalogo"
+        class="mt-7 inline-flex h-14 items-center rounded-full bg-brand-black px-8 text-base font-semibold text-white shadow-button transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-navy"
+      >
+        Ver compuestos
+      </a>
+    </div>
+  </div>
+</section>

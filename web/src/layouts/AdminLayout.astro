@@ -1,0 +1,77 @@
+---
+import { LayoutDashboard, LogOut, Package, ShoppingCart, UserCog, Users } from '@lucide/astro';
+import BaseLayout from './BaseLayout.astro';
+import Logo from '../components/brand/Logo.astro';
+
+interface Props {
+  title: string;
+  /** Clave del menú activo. */
+  section: 'dashboard' | 'pedidos' | 'clientes' | 'productos' | 'usuarios';
+}
+const { title, section } = Astro.props;
+
+const nav = [
+  { key: 'dashboard', label: 'Resumen', href: '/admin', Icon: LayoutDashboard },
+  { key: 'pedidos', label: 'Pedidos', href: '/admin/pedidos', Icon: ShoppingCart },
+  { key: 'clientes', label: 'Clientes', href: '/admin/clientes', Icon: Users },
+  { key: 'productos', label: 'Productos', href: '/admin/productos', Icon: Package },
+  { key: 'usuarios', label: 'Usuarios', href: '/admin/usuarios', Icon: UserCog, adminOnly: true },
+];
+---
+
+<BaseLayout title={`${title} · CRM`} noindex>
+  <div class="min-h-dvh bg-bg lg:grid lg:grid-cols-[248px_1fr]">
+    <aside class="sticky top-0 z-40 border-b border-line bg-surface lg:h-dvh lg:border-b-0 lg:border-r">
+      <div class="flex h-16 items-center justify-between px-5 lg:h-20">
+        <Logo href="/admin" class="text-[22px]" />
+        <span class="rounded-full bg-ice px-2 py-0.5 text-[11px] font-bold text-primary">CRM</span>
+      </div>
+      <nav aria-label="CRM" class="overflow-x-auto px-3 pb-3 lg:pb-0">
+        <ul class="flex gap-1 lg:grid">
+          {
+            nav.map(({ key, label, href, Icon, adminOnly }) => (
+              <li data-admin-only={adminOnly ? '' : undefined} class:list={[adminOnly && 'hidden']}>
+                <a
+                  href={href}
+                  aria-current={section === key ? 'page' : undefined}
+                  class="flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-[15px] font-medium text-brand-black/70 transition-colors hover:bg-ice hover:text-brand-black aria-[current=page]:bg-brand-black aria-[current=page]:text-white"
+                >
+                  <Icon size={18} stroke-width={1.75} />
+                  {label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+      <div class="hidden border-t border-line p-4 lg:absolute lg:inset-x-0 lg:bottom-0 lg:block">
+        <p data-user-name class="truncate text-sm font-semibold">…</p>
+        <p data-user-email class="truncate text-xs text-muted"></p>
+        <button type="button" data-logout class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-brand-black">
+          <LogOut size={16} /> Cerrar sesión
+        </button>
+      </div>
+    </aside>
+
+    <div class="min-w-0">
+      <header class="flex flex-wrap items-center justify-between gap-4 px-5 pt-8 sm:px-8 lg:px-10">
+        <h1 class="text-3xl font-extrabold tracking-display">{title}</h1>
+        <div class="flex items-center gap-2"><slot name="actions" /></div>
+      </header>
+      <main id="contenido" class="px-5 pb-20 pt-6 sm:px-8 lg:px-10" data-admin-main>
+        <slot />
+      </main>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { logout, requireSession } from '../lib/admin';
+
+  document.querySelectorAll('[data-logout]').forEach((b) => b.addEventListener('click', logout));
+  requireSession().then((user) => {
+    document.querySelector('[data-user-name]')!.textContent = user.name;
+    document.querySelector('[data-user-email]')!.textContent = user.email;
+    if (user.role === 'ADMIN') document.querySelectorAll('[data-admin-only]').forEach((el) => el.classList.remove('hidden'));
+  });
+</script>

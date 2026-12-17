@@ -1,0 +1,100 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Clientes" section="clientes">
+  <form data-filters class="flex flex-wrap gap-3">
+    <input class="field max-w-sm" name="q" type="search" placeholder="Nombre, celular, correo, ciudad, documento" />
+    <button class="btn btn-dark" type="submit">Buscar</button>
+  </form>
+
+  <div class="panel mt-6 overflow-x-auto p-0 sm:p-0">
+    <table class="w-full min-w-[760px] text-left text-[15px]">
+      <thead class="border-b border-line text-xs font-semibold tracking-wider text-muted uppercase">
+        <tr>
+          <th class="px-5 py-3">Cliente</th>
+          <th class="px-5 py-3">Contacto</th>
+          <th class="px-5 py-3">Ciudad</th>
+          <th class="px-5 py-3 text-center">Pedidos</th>
+          <th class="px-5 py-3 text-right">Pagado</th>
+          <th class="px-5 py-3">Último pedido</th>
+        </tr>
+      </thead>
+      <tbody data-rows class="divide-y divide-line"></tbody>
+    </table>
+  </div>
+  <div class="mt-4 flex items-center justify-between text-sm text-muted">
+    <p data-total></p>
+    <div class="flex gap-2">
+      <button type="button" class="btn btn-outline btn-sm" data-prev>Anterior</button>
+      <button type="button" class="btn btn-outline btn-sm" data-next>Siguiente</button>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { api, cop, esc, statusBadge, type OrderStatus } from '../../lib/api';
+  import { errorMessage, requireSession, toast } from '../../lib/admin';
+
+  type Row = {
+    id: string;
+    fullName: string;
+    phone: string;
+    email: string | null;
+    city: string | null;
+    institution: string | null;
+    ordersCount: number;
+    paidTotalCop: number;
+    lastOrder: { code: string; status: OrderStatus; statusLabel: string } | null;
+  };
+
+  const form = document.querySelector<HTMLFormElement>('[data-filters]')!;
+  const rows = document.querySelector<HTMLElement>('[data-rows]')!;
+  const prev = document.querySelector<HTMLButtonElement>('[data-prev]')!;
+  const next = document.querySelector<HTMLButtonElement>('[data-next]')!;
+  const qInput = form.elements.namedItem('q') as HTMLInputElement;
+  qInput.value = new URLSearchParams(location.search).get('q') ?? '';
+  let page = 1;
+
+  const load = async () => {
+    const q = new URLSearchParams();
+    if (qInput.value.trim()) q.set('q', qInput.value.trim());
+    if (page > 1) q.set('page', String(page));
+    history.replaceState(null, '', `?${q}`);
+    try {
+      const r = await api<{ total: number; pageSize: number; customers: Row[] }>(`/admin/customers?${q}`);
+      rows.innerHTML = r.customers.length
+        ? r.customers
+            .map(
+              (c) => `<tr class="hover:bg-bg">
+              <td class="px-5 py-3"><a class="font-semibold text-primary hover:underline" href="/admin/cliente?id=${esc(c.id)}">${esc(c.fullName)}</a>
+                ${c.institution ? `<p class="text-sm text-muted">${esc(c.institution)}</p>` : ''}</td>
+              <td class="px-5 py-3 text-sm">+${esc(c.phone)}${c.email ? `<br/><span class="text-muted">${esc(c.email)}</span>` : ''}</td>
+              <td class="px-5 py-3 text-muted">${esc(c.city ?? '—')}</td>
+              <td class="px-5 py-3 text-center tabular-nums">${c.ordersCount}</td>
+              <td class="px-5 py-3 text-right font-semibold tabular-nums">${c.paidTotalCop ? cop(c.paidTotalCop) : '—'}</td>
+              <td class="px-5 py-3">${c.lastOrder ? `<a class="font-mono text-sm font-bold text-primary hover:underline" href="/admin/pedido?codigo=${esc(c.lastOrder.code)}">${esc(c.lastOrder.code)}</a> ${statusBadge(c.lastOrder.status, c.lastOrder.statusLabel)}` : '—'}</td>
+            </tr>`,
+            )
+            .join('')
+        : '<tr><td colspan="6" class="px-5 py-10 text-center text-muted">Sin resultados.</td></tr>';
+      const pages = Math.max(1, Math.ceil(r.total / r.pageSize));
+      document.querySelector('[data-total]')!.textContent = `${r.total} cliente(s) · página ${page} de ${pages}`;
+      prev.disabled = page <= 1;
+      next.disabled = page >= pages;
+    } catch (e) {
+      toast(errorMessage(e), 'error');
+    }
+  };
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    page = 1;
+    load();
+  });
+  prev.addEventListener('click', () => (page--, load()));
+  next.addEventListener('click', () => (page++, load()));
+
+  await requireSession();
+  load();
+</script>

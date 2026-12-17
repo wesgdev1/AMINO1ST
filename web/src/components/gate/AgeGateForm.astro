@@ -1,0 +1,95 @@
+---
+import { ArrowRight, Check, CircleAlert } from '@lucide/astro';
+import Button from '../ui/Button.astro';
+import { site } from '../../config/site';
+---
+
+<form
+  class="gate-card relative rounded-card border border-white/70 bg-surface/85 p-7 shadow-card backdrop-blur-xl sm:p-12"
+  novalidate
+  data-age-gate
+  data-min-age={site.minAge}
+  aria-labelledby="gate-title"
+>
+  <h1 id="gate-title" class="text-[2rem] font-extrabold leading-[1.05] tracking-display text-brand-black sm:text-[2.75rem]">
+    Verificación de investigador
+  </h1>
+  <p class="mt-4 text-[15px] leading-relaxed text-muted sm:text-[17px]">
+    {site.name} distribuye péptidos de investigación exclusivamente a investigadores y laboratorios calificados, para
+    uso <em class="not-italic">in vitro</em> y de laboratorio.
+  </p>
+
+  <!-- Fecha de nacimiento -->
+  <div class="mt-9">
+    <div
+      class="group rounded-field border border-line bg-surface px-5 pb-3 pt-3.5 transition-[border-color,box-shadow] duration-200 focus-within:border-primary focus-within:shadow-[0_0_0_4px_rgb(52_95_224/0.12)] data-[invalid=true]:border-danger data-[invalid=true]:shadow-[0_0_0_4px_rgb(194_65_12/0.1)]"
+      data-field="dob"
+    >
+      <label for="dob" class="block text-[13px] font-semibold text-brand-black/80">Fecha de nacimiento</label>
+      <input
+        id="dob"
+        name="dob"
+        type="text"
+        inputmode="numeric"
+        autocomplete="bday"
+        placeholder="DD / MM / AAAA"
+        maxlength="14"
+        required
+        aria-describedby="dob-hint dob-error"
+        class="mt-1 w-full bg-transparent text-[19px] font-medium tracking-[0.01em] text-brand-black outline-none placeholder:font-normal placeholder:text-muted/70"
+      />
+    </div>
+    <p id="dob-hint" class="mt-2.5 px-5 text-[13px] text-muted">Debes tener {site.minAge} años o más.</p>
+    <p id="dob-error" class="mt-1.5 hidden items-center gap-1.5 px-5 text-[13px] font-medium text-danger" aria-live="polite">
+      <CircleAlert size={15} aria-hidden="true" /><span></span>
+    </p>
+  </div>
+
+  <!-- Declaración -->
+  <div class="mt-5">
+    <label
+      for="confirm"
+      class="flex cursor-pointer gap-4 rounded-field border border-line bg-surface p-5 transition-colors duration-200 hover:border-primary/40 has-[:checked]:border-primary/50 has-[:checked]:bg-ice/40 has-[:focus-visible]:shadow-[0_0_0_4px_rgb(52_95_224/0.12)] data-[invalid=true]:border-danger"
+      data-field="confirm"
+    >
+      <span class="relative mt-0.5 grid size-6 shrink-0 place-items-center">
+        <input
+          id="confirm"
+          name="confirm"
+          type="checkbox"
+          required
+          aria-describedby="confirm-error"
+          class="peer size-6 cursor-pointer appearance-none rounded-[7px] border-[1.5px] border-brand-black/35 bg-surface transition-colors duration-150 checked:border-primary checked:bg-primary focus-visible:outline-none"
+        />
+        <Check
+          size={16}
+          stroke-width={3}
+          aria-hidden="true"
+          class="pointer-events-none absolute scale-50 text-white opacity-0 transition-[opacity,transform] duration-150 peer-checked:scale-100 peer-checked:opacity-100"
+        />
+      </span>
+      <span class="text-[15px] leading-relaxed text-brand-black/85 sm:text-base">
+        Confirmo que soy un <strong class="font-semibold text-brand-black">investigador calificado</strong> y que adquiero
+        productos únicamente para <strong class="font-semibold text-brand-black">investigación in vitro / de laboratorio</strong
+        >, no para uso humano ni veterinario.
+      </span>
+    </label>
+    <p id="confirm-error" class="mt-1.5 hidden items-center gap-1.5 px-5 text-[13px] font-medium text-danger" aria-live="polite">
+      <CircleAlert size={15} aria-hidden="true" /><span></span>
+    </p>
+  </div>
+
+  <Button type="submit" size="lg" class="mt-7 w-full">
+    Ingresar a {site.name}
+    <ArrowRight size={19} aria-hidden="true" class="transition-transform duration-300 group-hover:translate-x-0.5" />
+  </Button>
+
+  <p class="mt-5 text-center text-[13px] leading-relaxed text-muted">
+    Al continuar declaras que la fecha y la declaración anteriores son verídicas.
+  </p>
+</form>
+
+<script>
+  import { initAgeGate } from '../../scripts/age-gate';
+  initAgeGate();
+</script>

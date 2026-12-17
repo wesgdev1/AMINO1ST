@@ -1,0 +1,151 @@
+---
+import ShopLayout from '../../layouts/ShopLayout.astro';
+import { departments } from '../../data/colombia';
+---
+
+<ShopLayout title="Mi cuenta" description="Tus pedidos y datos.">
+  <div data-account class="invisible">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="text-sm font-semibold tracking-[0.14em] text-primary uppercase">Mi cuenta</p>
+        <h1 class="mt-2 text-4xl font-extrabold tracking-display sm:text-5xl">Hola, <span data-first-name></span></h1>
+      </div>
+      <div class="flex gap-2">
+        <a href="/pedido" class="btn btn-dark btn-sm">Nuevo pedido</a>
+        <button type="button" data-logout class="btn btn-outline btn-sm">Cerrar sesión</button>
+      </div>
+    </div>
+
+    <div class="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <section>
+        <h2 class="text-xl font-bold">Mis pedidos</h2>
+        <div data-orders class="mt-4 grid gap-4"></div>
+      </section>
+
+      <div class="grid gap-6">
+        <form data-profile class="panel grid gap-4" novalidate>
+          <h2 class="text-xl font-bold">Mis datos</h2>
+          <div>
+            <label class="field-label" for="fullName">Nombre completo</label>
+            <input class="field" id="fullName" name="fullName" maxlength="120" required />
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div><span class="field-label">Celular</span><p data-phone class="field flex items-center bg-bg text-muted"></p></div>
+            <div><span class="field-label">Correo</span><p data-email class="field flex items-center truncate bg-bg text-muted"></p></div>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div><label class="field-label" for="documentId">Cédula / NIT</label><input class="field" id="documentId" name="documentId" maxlength="30" /></div>
+            <div><label class="field-label" for="institution">Institución</label><input class="field" id="institution" name="institution" maxlength="160" /></div>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="field-label" for="department">Departamento</label>
+              <select class="field" id="department" name="department">
+                <option value="">Selecciona…</option>
+                {departments.map((d) => <option value={d}>{d}</option>)}
+              </select>
+            </div>
+            <div><label class="field-label" for="city">Ciudad</label><input class="field" id="city" name="city" maxlength="80" /></div>
+          </div>
+          <div><label class="field-label" for="address">Dirección de entrega</label><input class="field" id="address" name="address" maxlength="240" /></div>
+          <button class="btn btn-outline" type="submit">Guardar datos</button>
+          <p class="text-[13px] text-muted">Para cambiar celular o correo escríbenos por WhatsApp.</p>
+        </form>
+
+        <form data-password class="panel grid gap-4" novalidate>
+          <h2 class="text-xl font-bold">Contraseña</h2>
+          <div><label class="field-label" for="currentPassword">Actual</label><input class="field" id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" /></div>
+          <div><label class="field-label" for="newPassword">Nueva (mín. 8)</label><input class="field" id="newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="8" /></div>
+          <button class="btn btn-outline" type="submit">Cambiar contraseña</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</ShopLayout>
+
+<script>
+  import { api, ApiError, cop, esc, fmtDate, statusBadge, type OrderStatus } from '../../lib/api';
+  import { logoutAccount, requireAccount, showFieldErrors, type Account } from '../../lib/account';
+  import { toast } from '../../lib/admin';
+
+  type MyOrder = {
+    code: string;
+    status: OrderStatus;
+    statusLabel: string;
+    createdAt: string;
+    totalCop: number | null;
+    paidCop: number;
+    trackingNumber: string | null;
+    items: { productName: string; productAmount: string; quantity: number }[];
+  };
+
+  const root = document.querySelector<HTMLElement>('[data-account]')!;
+  const profileForm = root.querySelector<HTMLFormElement>('[data-profile]')!;
+  const passwordForm = root.querySelector<HTMLFormElement>('[data-password]')!;
+  const editable = ['fullName', 'documentId', 'institution', 'department', 'city', 'address'] as const;
+
+  const fillProfile = (a: Account) => {
+    root.querySelector('[data-first-name]')!.textContent = a.fullName.split(/\s+/)[0];
+    root.querySelector('[data-phone]')!.textContent = `+${a.phone}`;
+    root.querySelector('[data-email]')!.textContent = a.email;
+    for (const k of editable) (profileForm.elements.namedItem(k) as HTMLInputElement).value = a[k] ?? '';
+  };
+
+  const renderOrders = (orders: MyOrder[]) => {
+    root.querySelector('[data-orders]')!.innerHTML = orders.length
+      ? orders
+          .map(
+            (o) => `<a href="/seguimiento?codigo=${esc(o.code)}" class="panel block transition-shadow hover:shadow-soft">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <p class="font-mono text-xl font-bold tracking-wider">${esc(o.code)}</p>
+              ${statusBadge(o.status, o.statusLabel)}
+            </div>
+            <p class="mt-2 text-[15px] text-muted">${o.items.map((i) => `${esc(i.productName)} ${esc(i.productAmount)} × ${i.quantity}`).join(' · ')}</p>
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span class="text-muted">${fmtDate(o.createdAt)}${o.trackingNumber ? ` · Guía ${esc(o.trackingNumber)}` : ''}</span>
+              <span class="text-base font-bold">${cop(o.totalCop, 'Por cotizar')}</span>
+            </div>
+          </a>`,
+          )
+          .join('')
+      : `<div class="panel text-center"><p class="font-semibold">Aún no tienes pedidos</p>
+         <a href="/#catalogo" class="btn btn-dark btn-sm mt-4">Ver catálogo</a></div>`;
+  };
+
+  root.querySelector('[data-logout]')!.addEventListener('click', logoutAccount);
+
+  profileForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = new FormData(profileForm);
+    const body = Object.fromEntries(editable.map((k) => [k, String(d.get(k) ?? '').trim() || (k === 'fullName' ? undefined : null)]));
+    try {
+      const { customer } = await api<{ customer: Account }>('/account/me', { method: 'PATCH', json: body });
+      fillProfile(customer);
+      showFieldErrors(profileForm, {});
+      toast('Datos guardados');
+    } catch (err) {
+      showFieldErrors(profileForm, (err as ApiError).fields);
+      toast((err as ApiError).message, 'error');
+    }
+  });
+
+  passwordForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api('/account/password', { method: 'POST', json: Object.fromEntries(new FormData(passwordForm)) });
+      passwordForm.reset();
+      showFieldErrors(passwordForm, {});
+      toast('Contraseña actualizada');
+    } catch (err) {
+      showFieldErrors(passwordForm, (err as ApiError).fields);
+      toast((err as ApiError).message, 'error');
+    }
+  });
+
+  const account = await requireAccount();
+  fillProfile(account);
+  root.classList.remove('invisible');
+  api<{ orders: MyOrder[] }>('/account/orders')
+    .then((r) => renderOrders(r.orders))
+    .catch((e: ApiError) => toast(e.message, 'error'));
+</script>

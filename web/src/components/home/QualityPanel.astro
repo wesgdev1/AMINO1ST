@@ -1,0 +1,53 @@
+---
+import { Picture } from 'astro:assets';
+import { quality } from '../../data/content';
+import { productBySlug } from '../../data/catalog';
+
+const nad = productBySlug('nad');
+---
+
+<section id="calidad" class="scroll-mt-28 bg-bg py-24 sm:py-32" aria-labelledby="quality-title">
+  <div class="mx-auto grid max-w-[1240px] items-center gap-12 px-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16">
+    <div>
+      <p class="text-[13px] font-semibold tracking-[0.2em] text-muted uppercase" data-reveal>{quality.eyebrow}</p>
+      <h2 id="quality-title" class="mt-4 text-5xl font-extrabold leading-[1.02] tracking-display text-brand-black sm:text-6xl" data-reveal>
+        {quality.title[0]}<br />{quality.title[1]}
+      </h2>
+      <p class="mt-5 max-w-xl text-lg leading-relaxed text-muted" data-reveal>{quality.intro}</p>
+
+      <ol class="mt-9 grid gap-3 sm:grid-cols-2" data-reveal>
+        {
+          quality.assays.map((a, i) => (
+            <li class="flex gap-4 rounded-2xl border border-line bg-surface px-4 py-3.5 transition-shadow hover:shadow-soft">
+              <span class="w-7 shrink-0 pt-0.5 font-serif text-lg text-muted tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+              <span>
+                <span class="block text-[15px] font-semibold text-brand-black">{a.title}</span>
+                <span class="mt-0.5 block text-[13px] leading-snug text-muted">{a.text}</span>
+              </span>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <div class="lg:sticky lg:top-28" data-reveal>
+      <div class="rounded-[32px] bg-[linear-gradient(160deg,#eef9f1,#e4f4ea)] p-6 sm:p-8">
+        <div class="overflow-hidden rounded-[24px] bg-[radial-gradient(80%_70%_at_50%_40%,#ffffff,#eaf2fb)]">
+          <Picture
+            src={nad.image}
+            formats={['avif', 'webp']}
+            widths={[400, 640, 880]}
+            sizes="(min-width: 1024px) 520px, 90vw"
+            alt={`Caja y vial AminoFirst ${nad.name} ${nad.amount}, uso exclusivo en investigación`}
+            class="aspect-[4/3.4] w-full object-contain p-6 mix-blend-multiply"
+            loading="lazy"
+          />
+        </div>
+        <p class="mt-5 flex items-center gap-3 rounded-2xl bg-surface px-5 py-4 text-[15px] font-medium text-emerald-900">
+          <span class="size-2 shrink-0 rounded-full bg-emerald-600"></span>
+          {quality.badge}
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

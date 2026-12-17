@@ -1,0 +1,211 @@
+// AMINOONE — modelo de datos (CRM, pedidos, pagos por WhatsApp).
+// Montos en pesos colombianos (COP) enteros, sin decimales.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  STAFF
+}
+
+/// Flujo del pedido. POR_COTIZAR: algún producto aún no tiene precio confirmado.
+enum OrderStatus {
+  POR_COTIZAR
+  PENDIENTE_PAGO
+  PAGADO
+  EN_PREPARACION
+  ENVIADO
+  ENTREGADO
+  CANCELADO
+}
+
+enum PaymentMethod {
+  TRANSFERENCIA
+  NEQUI
+  DAVIPLATA
+  EFECTIVO
+  OTRO
+}
+
+enum PaymentStatus {
+  CONFIRMADO
+  ANULADO
+}
+
+/// Usuarios internos del CRM.
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         UserRole  @default(STAFF)
+  active       Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  orderEvents   OrderEvent[]
+  payments      Payment[]
+  customerNotes CustomerNote[]
+}
+
+model Customer {
+  id          String   @id @default(cuid())
+  fullName    String
+  /// Solo dígitos, con indicativo (ej. 573001234567). Identificador principal del cliente.
+  phone       String   @unique
+  email       String?
+  documentId  String?
+  institution String?
+  city        String?
+  department  String?
+  address     String?
+  tags        String[] @default([])
+
+  // --- Cuenta del cliente (opcional: un cliente puede comprar como invitado) ---
+  /// Correo de ingreso, en minúsculas. null = sin cuenta.
+  accountEmail     String?   @unique
+  passwordHash     String?
+  accountCreatedAt DateTime?
+  lastLoginAt      DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders Order[]
+  notes  CustomerNote[]
+
+  @@index([email])
+  @@index([fullName])
+}
+
+model CustomerNote {
+  id         String   @id @default(cuid())
+  customerId String
+  authorId   String?
+  body       String
+  createdAt  DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  author   User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([customerId, createdAt])
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  name          String
+  amount        String
+  form          String
+  accent        String   @default("#345fe0")
+  /// null = "Precio a consultar".
+  priceCop      Int?
+  lot           String?
+  stock         Int?
+  active        Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  imageUrl      String?
+  imagePublicId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  orderItems OrderItem[]
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  /// Código público de seguimiento (ej. AO-7K3M9Q).
+  code        String      @unique
+  customerId  String
+  status      OrderStatus @default(PENDIENTE_PAGO)
+  subtotalCop Int?
+  shippingCop Int         @default(0)
+  /// null mientras haya productos sin precio.
+  totalCop    Int?
+  paidCop     Int         @default(0)
+
+  // Datos de envío copiados al momento del pedido.
+  shipName       String
+  shipPhone      String
+  shipCity       String
+  shipDepartment String
+  shipAddress    String
+  customerNotes  String?
+
+  carrier        String?
+  trackingNumber String?
+  internalNotes  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  customer Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  items    OrderItem[]
+  events   OrderEvent[]
+  payments Payment[]
+
+  @@index([status, createdAt])
+  @@index([customerId])
+}
+
+model OrderItem {
+  id            String  @id @default(cuid())
+  orderId       String
+  productId     String?
+  // Copia del producto al momento del pedido.
+  productSlug   String
+  productName   String
+  productAmount String
+  quantity      Int
+  unitPriceCop  Int?
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}
+
+/// Historial / línea de tiempo del pedido.
+model OrderEvent {
+  id        String       @id @default(cuid())
+  orderId   String
+  status    OrderStatus?
+  message   String
+  /// Visible para el cliente en la consulta pública del pedido.
+  isPublic  Boolean      @default(true)
+  authorId  String?
+  createdAt DateTime     @default(now())
+
+  order  Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  orderId         String
+  amountCop       Int
+  method          PaymentMethod
+  status          PaymentStatus @default(CONFIRMADO)
+  reference       String?
+  note            String?
+  /// Comprobante en Cloudinary (tipo "authenticated": solo accesible con URL firmada).
+  receiptPublicId String?
+  receiptFormat   String?
+  registeredById  String?
+  createdAt       DateTime      @default(now())
+
+  order        Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  registeredBy User? @relation(fields: [registeredById], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}

@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/layout/SiteHeader.astro';
+import SiteFooter from '../components/layout/SiteFooter.astro';
+import Hero from '../components/home/Hero.astro';
+import Manifesto from '../components/home/Manifesto.astro';
+import DocumentationBand from '../components/home/DocumentationBand.astro';
+import FeaturedProducts from '../components/home/FeaturedProducts.astro';
+import Process from '../components/home/Process.astro';
+import Faq from '../components/home/Faq.astro';
+import QualityPanel from '../components/home/QualityPanel.astro';
+import LabelInfo from '../components/home/LabelInfo.astro';
+---
+
+<BaseLayout requireVerification>
+  <div class="bg-surface">
+    <SiteHeader />
+    <main id="contenido" class="-mt-[76px] sm:-mt-[88px]">
+      <div class="pt-[76px] sm:pt-[88px]">
+        <Hero />
+      </div>
+      <Manifesto />
+      <FeaturedProducts />
+      <QualityPanel />
+      <LabelInfo />
+      <DocumentationBand />
+      <Process />
+      <Faq />
+    </main>
+    <SiteFooter />
+  </div>
+</BaseLayout>
+
+<script>
+  import { initReveal } from '../scripts/reveal';
+  initReveal();
+</script>
+
+<style is:global>
+  html {
+    scroll-behavior: smooth;
+  }
+  /* Oculta los elementos [data-reveal] antes de que GSAP tome el control (evita parpadeo). */
+  html.motion-ok [data-reveal]:not(.is-revealed) {
+    opacity: 0;
+  }
+</style>

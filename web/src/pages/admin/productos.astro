@@ -1,0 +1,115 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Productos" section="productos">
+  <p class="max-w-3xl text-muted">
+    El precio vacío se muestra como "Precio a consultar" y los pedidos con ese producto quedan "Por cotizar". Las imágenes se
+    guardan en Cloudinary. Solo administradores pueden editar.
+  </p>
+  <div data-list class="mt-6 grid gap-4"></div>
+</AdminLayout>
+
+<script>
+  import { api, cop, esc } from '../../lib/api';
+  import { errorMessage, requireSession, toast } from '../../lib/admin';
+
+  interface Product {
+    id: string;
+    slug: string;
+    name: string;
+    amount: string;
+    form: string;
+    accent: string;
+    priceCop: number | null;
+    lot: string | null;
+    stock: number | null;
+    active: boolean;
+    imageUrl: string | null;
+  }
+
+  const list = document.querySelector<HTMLElement>('[data-list]')!;
+  let products: Product[] = [];
+  let canEdit = false;
+
+  const card = (p: Product) => `
+    <form class="panel grid gap-5 md:grid-cols-[140px_1fr]" data-id="${esc(p.id)}">
+      <div class="grid content-start gap-2">
+        <div class="grid aspect-square place-items-center overflow-hidden rounded-2xl bg-ice">
+          ${p.imageUrl ? `<img src="${esc(p.imageUrl)}" alt="" class="size-full object-contain mix-blend-multiply" loading="lazy" />` : '<span class="text-sm text-muted">Sin imagen</span>'}
+        </div>
+        ${canEdit ? `<label class="btn btn-outline btn-sm cursor-pointer">Cambiar imagen<input type="file" accept="image/*" class="sr-only" data-image /></label>` : ''}
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="size-3 rounded-full" style="background:${esc(p.accent)}"></span>
+          <h2 class="text-xl font-bold">${esc(p.name)} <span class="font-normal text-muted">${esc(p.amount)}</span></h2>
+          <span class="text-sm text-muted">/${esc(p.slug)}</span>
+          <span class="ml-auto text-sm font-semibold">${cop(p.priceCop, 'Precio a consultar')}</span>
+        </div>
+        <fieldset class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" ${canEdit ? '' : 'disabled'}>
+          <div><label class="field-label">Precio (COP)</label><input class="field" type="number" min="0" step="1000" name="priceCop" value="${p.priceCop ?? ''}" placeholder="A consultar" /></div>
+          <div><label class="field-label">Lote</label><input class="field" name="lot" maxlength="60" value="${esc(p.lot ?? '')}" /></div>
+          <div><label class="field-label">Stock</label><input class="field" type="number" min="0" name="stock" value="${p.stock ?? ''}" placeholder="Sin control" /></div>
+          <div><label class="field-label">Presentación</label><input class="field" name="form" maxlength="80" value="${esc(p.form)}" /></div>
+          <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" class="size-4 accent-primary" ${p.active ? 'checked' : ''} /> Visible en la tienda</label>
+          ${canEdit ? '<button class="btn btn-dark btn-sm justify-self-start lg:col-start-4 lg:justify-self-end" type="submit">Guardar</button>' : ''}
+        </fieldset>
+      </div>
+    </form>`;
+
+  const render = () => (list.innerHTML = products.map(card).join(''));
+
+  const replace = (p: Product) => {
+    products = products.map((x) => (x.id === p.id ? p : x));
+    render();
+  };
+
+  list.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const d = new FormData(form);
+    const num = (k: string) => (String(d.get(k) ?? '').trim() === '' ? null : Math.round(Number(d.get(k))));
+    try {
+      const { product } = await api<{ product: Product }>(`/admin/products/${form.dataset.id}`, {
+        method: 'PATCH',
+        json: {
+          priceCop: num('priceCop'),
+          stock: num('stock'),
+          lot: String(d.get('lot') ?? '').trim() || null,
+          form: String(d.get('form') ?? '').trim(),
+          active: d.has('active'),
+        },
+      });
+      replace(product);
+      toast('Producto actualizado');
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    }
+  });
+
+  list.addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement;
+    if (!input.matches('[data-image]') || !input.files?.[0]) return;
+    const id = input.closest<HTMLElement>('[data-id]')!.dataset.id!;
+    const body = new FormData();
+    body.set('image', input.files[0]);
+    toast('Subiendo imagen…');
+    try {
+      const { product } = await api<{ product: Product }>(`/admin/products/${id}/image`, { method: 'POST', body });
+      replace(product);
+      toast('Imagen actualizada');
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    }
+  });
+
+  const user = await requireSession();
+  canEdit = user.role === 'ADMIN';
+  try {
+    products = (await api<{ products: Product[] }>('/admin/products')).products;
+    render();
+  } catch (e) {
+    toast(errorMessage(e), 'error');
+  }
+</script>

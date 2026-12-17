@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+
+/* ==========================================================================
+   AMINOONE — Design System tokens
+   Fuente única de verdad para color, tipografía, radios y sombras.
+   Tailwind v4 genera utilidades a partir de @theme (bg-primary, text-muted…).
+   ========================================================================== */
+@theme {
+  /* Color */
+  --color-primary: #345fe0;
+  --color-primary-hover: #244bc4;
+  --color-brand-black: #101828;
+  --color-navy: #111b36;
+  --color-ice: #e8f1ff;
+  --color-bg: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+  --color-danger: #c2410c;
+
+  /* Tipografía */
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --tracking-logo: -0.05em;
+  --tracking-display: -0.035em;
+
+  /* Radios */
+  --radius-card: 2rem;
+  --radius-field: 1.25rem;
+
+  /* Sombras suaves */
+  --shadow-soft: 0 1px 2px rgb(16 24 40 / 0.04), 0 12px 32px -12px rgb(16 24 40 / 0.1);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 32px 64px -24px rgb(16 24 40 / 0.16);
+  --shadow-button: 0 1px 1px rgb(16 24 40 / 0.2), 0 10px 24px -10px rgb(16 24 40 / 0.55);
+
+  /* Movimiento */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    color: var(--color-brand-black);
+    background: var(--color-bg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-ice);
+    color: var(--color-navy);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ==========================================================================
+   Formularios y paneles (pedido, seguimiento, CRM)
+   ========================================================================== */
+@layer components {
+  .field {
+    @apply block h-12 w-full rounded-2xl border border-line bg-surface px-4 text-[15px] text-brand-black transition-[border-color,box-shadow] outline-none placeholder:text-muted/60 focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:bg-bg disabled:text-muted;
+  }
+  textarea.field {
+    @apply h-auto min-h-24 py-3;
+  }
+  .field[aria-invalid='true'] {
+    @apply border-danger focus:ring-danger/15;
+  }
+  .field-label {
+    @apply mb-1.5 block text-sm font-semibold text-brand-black;
+  }
+  .field-error {
+    @apply mt-1.5 text-[13px] font-medium text-danger;
+  }
+  .panel {
+    @apply rounded-[28px] border border-line bg-surface p-5 sm:p-7;
+  }
+  .btn {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold tracking-[-0.01em] transition-[background-color,transform,box-shadow,border-color] duration-200 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-dark {
+    @apply bg-brand-black text-white shadow-button hover:bg-navy;
+  }
+  .btn-primary {
+    @apply bg-primary text-white shadow-button hover:bg-primary-hover;
+  }
+  .btn-whatsapp {
+    @apply bg-[#1fa855] text-white shadow-button hover:bg-[#178a45];
+  }
+  .btn-outline {
+    @apply border border-line bg-surface text-brand-black hover:border-brand-black;
+  }
+  .btn-sm {
+    @apply h-9 px-4 text-sm;
+  }
+}

@@ -1,0 +1,66 @@
+# AMINOONE en VPS: caddy (HTTPS) → app (front + API) → db (PostgreSQL local del VPS).
+# Uso: cp .env.example .env && nano .env && docker compose up -d --build
+name: aminoone
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-peptidoscolombia}
+      POSTGRES_USER: ${POSTGRES_USER:-aminoone}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Sin "ports": la BD no se expone a internet, solo la ve la app por la red interna.
+
+  app:
+    build:
+      context: .
+      args:
+        SITE_URL: https://${DOMAIN:?Falta DOMAIN en .env}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-aminoone}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-peptidoscolombia}?schema=public
+      CORS_ORIGINS: https://${DOMAIN},https://www.${DOMAIN}
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Falta ADMIN_EMAIL en .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Falta ADMIN_PASSWORD en .env}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-wakb90yh}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:?Falta CLOUDINARY_API_KEY en .env}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:?Falta CLOUDINARY_API_SECRET en .env}
+      CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-aminoone}
+      WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-573208719438}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

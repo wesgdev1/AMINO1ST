@@ -1,0 +1,33 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = HTMLAttributes<'button'> & {
+  variant?: 'dark' | 'primary' | 'ghost';
+  size?: 'md' | 'lg';
+};
+
+const { variant = 'dark', size = 'md', class: className, type = 'button', ...rest } = Astro.props;
+
+const variants = {
+  dark: 'bg-brand-black text-white shadow-button hover:bg-navy',
+  primary: 'bg-primary text-white shadow-button hover:bg-primary-hover',
+  ghost: 'bg-transparent text-brand-black hover:bg-ice',
+};
+const sizes = { md: 'h-12 px-6 text-[15px]', lg: 'h-16 px-8 text-[17px]' };
+---
+
+<button
+  type={type}
+  class:list={[
+    'group inline-flex items-center justify-center gap-2 rounded-full font-semibold tracking-[-0.01em]',
+    'transition-[background-color,transform,box-shadow] duration-200 ease-out-expo',
+    'hover:-translate-y-px active:translate-y-0 active:scale-[0.99]',
+    'disabled:pointer-events-none disabled:opacity-50',
+    variants[variant],
+    sizes[size],
+    className,
+  ]}
+  {...rest}
+>
+  <slot />
+</button>

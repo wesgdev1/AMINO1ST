@@ -1,0 +1,25 @@
+---
+/**
+ * Logotipo tipográfico AMINOONE.
+ * AMINO: Inter 900 #101828 · ONE: Inter 400 #345FE0 · tracking -0.05em · sin espacio.
+ */
+interface Props {
+  class?: string;
+  /** Variante sobre fondos oscuros (AMINO en blanco). */
+  inverted?: boolean;
+  href?: string;
+}
+const { class: className = '', inverted = false, href } = Astro.props;
+const Tag = href ? 'a' : 'span';
+---
+
+<Tag
+  href={href}
+  class:list={['inline-flex items-baseline uppercase leading-none tracking-logo select-none', className]}
+  aria-label="AMINOONE"
+>
+  <span class:list={['font-black', inverted ? 'text-white' : 'text-brand-black']} aria-hidden="true">Amino</span><span
+    class="font-normal text-primary"
+    aria-hidden="true">One</span
+  >
+</Tag>

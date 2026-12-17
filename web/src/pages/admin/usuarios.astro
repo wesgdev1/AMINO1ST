@@ -1,0 +1,99 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Usuarios" section="usuarios">
+  <div class="grid gap-6 xl:grid-cols-[1fr_380px]">
+    <div class="panel overflow-x-auto p-0 sm:p-0">
+      <table class="w-full min-w-[640px] text-left text-[15px]">
+        <thead class="border-b border-line text-xs font-semibold tracking-wider text-muted uppercase">
+          <tr><th class="px-5 py-3">Usuario</th><th class="px-5 py-3">Rol</th><th class="px-5 py-3">Último ingreso</th><th class="px-5 py-3 text-right">Acciones</th></tr>
+        </thead>
+        <tbody data-rows class="divide-y divide-line"></tbody>
+      </table>
+    </div>
+
+    <div class="grid content-start gap-6">
+      <form data-create class="panel grid gap-3">
+        <h2 class="text-lg font-bold">Nuevo usuario</h2>
+        <div><label class="field-label">Nombre</label><input class="field" name="name" required maxlength="80" /></div>
+        <div><label class="field-label">Correo</label><input class="field" name="email" type="email" required /></div>
+        <div><label class="field-label">Contraseña (mín. 10)</label><input class="field" name="password" type="password" minlength="10" required autocomplete="new-password" /></div>
+        <div><label class="field-label">Rol</label><select class="field" name="role"><option value="STAFF">Staff (pedidos y clientes)</option><option value="ADMIN">Administrador</option></select></div>
+        <button class="btn btn-dark mt-2" type="submit">Crear usuario</button>
+      </form>
+
+      <form data-password class="panel grid gap-3">
+        <h2 class="text-lg font-bold">Cambiar mi contraseña</h2>
+        <div><label class="field-label">Actual</label><input class="field" name="currentPassword" type="password" required autocomplete="current-password" /></div>
+        <div><label class="field-label">Nueva (mín. 10)</label><input class="field" name="newPassword" type="password" minlength="10" required autocomplete="new-password" /></div>
+        <button class="btn btn-outline mt-2" type="submit">Actualizar contraseña</button>
+      </form>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { api, esc, fmtDate } from '../../lib/api';
+  import { errorMessage, requireSession, toast } from '../../lib/admin';
+
+  type U = { id: string; email: string; name: string; role: 'ADMIN' | 'STAFF'; active: boolean; lastLoginAt: string | null };
+  const rows = document.querySelector<HTMLElement>('[data-rows]')!;
+  let me = '';
+
+  const load = async () => {
+    const { users } = await api<{ users: U[] }>('/admin/users');
+    rows.innerHTML = users
+      .map(
+        (u) => `<tr class="${u.active ? '' : 'opacity-50'}">
+        <td class="px-5 py-3"><p class="font-semibold">${esc(u.name)}${u.id === me ? ' <span class="text-xs text-muted">(tú)</span>' : ''}</p><p class="text-sm text-muted">${esc(u.email)}</p></td>
+        <td class="px-5 py-3">${u.role === 'ADMIN' ? 'Administrador' : 'Staff'}</td>
+        <td class="px-5 py-3 text-sm text-muted">${u.lastLoginAt ? fmtDate(u.lastLoginAt) : 'Nunca'}</td>
+        <td class="px-5 py-3 text-right">${
+          u.id === me ? '' : `<button class="btn btn-outline btn-sm" data-toggle="${esc(u.id)}" data-active="${u.active}">${u.active ? 'Desactivar' : 'Activar'}</button>`
+        }</td></tr>`,
+      )
+      .join('');
+  };
+
+  rows.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-toggle]');
+    if (!b) return;
+    try {
+      await api(`/admin/users/${b.dataset.toggle}`, { method: 'PATCH', json: { active: b.dataset.active !== 'true' } });
+      await load();
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    }
+  });
+
+  document.querySelector('[data-create]')!.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    try {
+      await api('/admin/users', { method: 'POST', json: Object.fromEntries(new FormData(form)) });
+      form.reset();
+      toast('Usuario creado');
+      await load();
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    }
+  });
+
+  document.querySelector('[data-password]')!.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    try {
+      await api('/auth/password', { method: 'POST', json: Object.fromEntries(new FormData(form)) });
+      form.reset();
+      toast('Contraseña actualizada');
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    }
+  });
+
+  const user = await requireSession();
+  me = user.id;
+  if (user.role !== 'ADMIN') location.replace('/admin');
+  else load().catch((e) => toast(errorMessage(e), 'error'));
+</script>

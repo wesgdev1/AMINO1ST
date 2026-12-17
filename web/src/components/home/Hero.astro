@@ -1,0 +1,60 @@
+---
+import { ArrowRight } from '@lucide/astro';
+import FloatingVials, { type FloatingVial } from '../ui/FloatingVials.astro';
+import { productBySlug } from '../../data/catalog';
+
+const vials: FloatingVial[] = [
+  { image: productBySlug('nad').vial, x: 72, y: 24, w: 17, rotate: 12, depth: 0.3 },
+  { image: productBySlug('retatrutide').vial, x: 58, y: 44, w: 22, rotate: -6, depth: 0.5 },
+  { image: productBySlug('ghk-cu').vial, x: 84, y: 64, w: 21, rotate: 16, depth: 0.7 },
+  { image: productBySlug('tesamorelin').vial, x: 36, y: 62, w: 36, rotate: -22, depth: 1 },
+];
+---
+
+<section class="relative isolate overflow-hidden" aria-labelledby="hero-title">
+  <!-- Panel derecho -->
+  <div
+    aria-hidden="true"
+    class="absolute inset-y-0 right-0 -z-10 hidden w-1/2 bg-[radial-gradient(90%_70%_at_60%_40%,#f3f7ff,#e8f1ff_55%,#dce8ff)] lg:block"
+  >
+  </div>
+
+  <div class="mx-auto grid max-w-[1240px] items-center px-6 sm:px-10 lg:min-h-[calc(100dvh-96px)] lg:grid-cols-2">
+    <div class="relative z-20 pb-8 pt-14 sm:pt-20 lg:py-24 lg:pr-12">
+      <p class="text-[13px] font-semibold tracking-[0.18em] text-primary uppercase" data-reveal>
+        Distribución AminoFirst · Colombia
+      </p>
+      <h1
+        id="hero-title"
+        class="mt-5 text-[2.75rem] font-extrabold leading-[1.02] tracking-display text-brand-black sm:text-6xl xl:text-[4.5rem]"
+        data-reveal
+      >
+        Péptidos de investigación para laboratorios.
+      </h1>
+      <p class="mt-7 max-w-[34rem] text-lg leading-relaxed text-muted sm:text-xl" data-reveal>
+        Compuestos AminoFirst para investigación <em class="not-italic">in vitro</em>, con la documentación disponible de
+        cada lote, atención a instituciones y despacho dentro de Colombia.
+      </p>
+      <div class="mt-10 flex flex-wrap gap-3" data-reveal>
+        <a
+          href="#catalogo"
+          class="group inline-flex h-14 items-center gap-2.5 rounded-full bg-brand-black px-7 text-base font-semibold text-white shadow-button transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-navy"
+        >
+          Explorar el catálogo
+          <ArrowRight size={19} aria-hidden="true" class="transition-transform group-hover:translate-x-0.5" />
+        </a>
+        <a
+          href="#contacto"
+          class="inline-flex h-14 items-center rounded-full border border-line bg-surface px-7 text-base font-semibold text-brand-black transition-colors hover:border-brand-black/30"
+        >
+          Solicitar cotización
+        </a>
+      </div>
+    </div>
+
+    <!-- Viales flotantes -->
+    <div class="relative -mx-6 h-[440px] bg-ice sm:-mx-10 sm:h-[560px] lg:mx-0 lg:h-full lg:min-h-[640px] lg:bg-transparent">
+      <FloatingVials items={vials} maxWidth={420} priority class="lg:-left-[18%]" />
+    </div>
+  </div>
+</section>

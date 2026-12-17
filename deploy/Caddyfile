@@ -1,0 +1,11 @@
+# Caddy obtiene y renueva el certificado HTTPS (Let's Encrypt) automáticamente.
+# Requiere que los registros DNS A de {$DOMAIN} y www.{$DOMAIN} apunten a la IP del VPS.
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:4000
+}

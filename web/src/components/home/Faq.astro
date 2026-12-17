@@ -1,0 +1,46 @@
+---
+import { Plus } from '@lucide/astro';
+import { faqs } from '../../data/content';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+---
+
+<section id="preguntas" class="scroll-mt-28 bg-surface py-24 sm:py-32" aria-labelledby="faq-title">
+  <div class="mx-auto max-w-4xl px-6 sm:px-10">
+    <p class="text-center text-[13px] font-semibold tracking-[0.2em] text-muted uppercase" data-reveal>Soporte</p>
+    <h2
+      id="faq-title"
+      class="mt-4 text-center text-5xl font-extrabold leading-[1.02] tracking-display text-brand-black sm:text-7xl"
+      data-reveal
+    >
+      Preguntas frecuentes.
+    </h2>
+
+    <div class="mt-14 border-t border-line">
+      {
+        faqs.map((f, i) => (
+          <details class="faq group border-b border-line" open={i === 0} data-reveal>
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-7 text-left text-lg font-semibold text-brand-black sm:text-xl">
+              {f.q}
+              <span class="grid size-9 shrink-0 place-items-center rounded-full border border-line transition-[transform,background-color] duration-300 group-open:rotate-45 group-open:bg-brand-black group-open:text-white">
+                <Plus size={18} aria-hidden="true" />
+              </span>
+            </summary>
+            <p class="max-w-3xl pb-8 pr-14 text-[17px] leading-relaxed text-muted">{f.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+</section>
+
+<style>
+  .faq summary::-webkit-details-marker {
+    display: none;
+  }
+</style>

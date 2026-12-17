@@ -1,0 +1,587 @@
+---
+/**
+ * Caja AMINOONE en 3D (CSS) que se abre al cargar y recibe cuatro viales AminoFirst.
+ *
+ * Geometría (unidades de caja, --u escala con el ancho del contenedor):
+ *  - Base: 620 × 340, paredes de 84 de alto.
+ *  - Inserto de espuma a ras del borde, con 4 cavidades reales de 46 de profundidad
+ *    (superficie con máscara SVG + paredes y fondo de cada cavidad).
+ *  - Tapa tipo "telescópica": un poco más grande que la base, con faldones de 22.
+ *  - Iluminación principal arriba-izquierda, oclusión ambiental y sombras de contacto.
+ *
+ * El estado por defecto en CSS es el FINAL (caja abierta, viales colocados): alternativa
+ * estática para prefers-reduced-motion y sin JavaScript. Con movimiento, GSAP anima una vez.
+ */
+import { Picture } from 'astro:assets';
+import tesamorelin from '../../assets/vials/tesamorelin.png';
+import retatrutide from '../../assets/vials/retatrutide.png';
+import ghkCu from '../../assets/vials/ghk-cu.png';
+import nad from '../../assets/vials/nad.png';
+
+const vials = [
+  { img: tesamorelin, name: 'Tesamorelin 10 mg' },
+  { img: retatrutide, name: 'Retatrutide 10 mg' },
+  { img: ghkCu, name: 'GHK-Cu 50 mg' },
+  { img: nad, name: 'NAD+ 500 mg' },
+];
+
+// --- Geometría de las cavidades (en unidades de caja) ---
+const W = 620, D = 340;
+const PAD_X = 40, PAD_Y = 34, SLOT_W = 122, SLOT_L = 272, R = 18;
+const GAP = (W - PAD_X * 2 - SLOT_W * 4) / 3;
+const VIAL_W = 108, VIAL_H = 222;
+const slots = vials.map((_, i) => ({ x: PAD_X + i * (SLOT_W + GAP), y: PAD_Y }));
+
+const roundRect = (x: number, y: number, w: number, h: number, r: number) =>
+  `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}` +
+  `H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+
+const holes = slots.map((s) => roundRect(s.x, s.y, SLOT_W, SLOT_L, R)).join('');
+const svg = (body: string) =>
+  `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${W} ${D}' preserveAspectRatio='none'>${body}</svg>`,
+  )}")`;
+
+// Máscara: superficie completa menos las cavidades.
+const insertMask = svg(`<path fill-rule='evenodd' d='M0 0H${W}V${D}H0Z${holes}'/>`);
+// Biseles de las cavidades: borde frontal iluminado, borde trasero en sombra.
+const insertBevels = svg(
+  `<defs><linearGradient id='b' x1='0' y1='0' x2='0' y2='1'>` +
+    `<stop offset='0' stop-color='#000' stop-opacity='.55'/><stop offset='.5' stop-color='#000' stop-opacity='0'/>` +
+    `<stop offset='1' stop-color='#9fb4ff' stop-opacity='.38'/></linearGradient></defs>` +
+    `<path d='${holes}' fill='none' stroke='url(#b)' stroke-width='5'/>`,
+);
+
+const label = `Caja AMINOONE abierta con cuatro viales AminoFirst para investigación: ${vials
+  .map((v) => v.name)
+  .join(', ')}.`;
+---
+
+<figure
+  class="vb"
+  role="img"
+  aria-label={label}
+  data-vialbox
+  style={`--insert-mask:${insertMask};--insert-bevels:${insertBevels};--slot-w:${SLOT_W};--slot-l:${SLOT_L};--slot-r:${R};--vial-w:${VIAL_W};--vial-h:${VIAL_H}`}
+>
+  <div class="vb-viewport" aria-hidden="true">
+    <div class="vb-scene" data-vb-scene>
+      <div class="vb-stage">
+        <!-- Sombras sobre el suelo -->
+        <div class="vb-floor-shadow vb-floor-shadow--ambient"></div>
+        <div class="vb-floor-shadow vb-floor-shadow--contact"></div>
+
+        <!-- Paredes exteriores -->
+        <div class="vb-wall vb-wall--back"></div>
+        <div class="vb-wall vb-wall--left"></div>
+        <div class="vb-wall vb-wall--right"></div>
+
+        <!-- Cavidades del inserto -->
+        {
+          slots.map((s) => (
+            <div class="vb-well" style={`--x:${s.x};--y:${s.y}`}>
+              <div class="vb-well-floor">
+                <span class="vb-well-shadow" data-vb-vshadow />
+              </div>
+              <div class="vb-well-wall vb-well-wall--back" />
+              <div class="vb-well-wall vb-well-wall--left" />
+              <div class="vb-well-wall vb-well-wall--right" />
+            </div>
+          ))
+        }
+
+        <!-- Viales -->
+        {
+          vials.map((v, i) => (
+            <div class="vb-vial" style={`--x:${slots[i].x + (SLOT_W - VIAL_W) / 2};--y:${PAD_Y + (SLOT_L - VIAL_H) / 2 + 12}`} data-vb-vial>
+              <Picture
+                src={v.img}
+                formats={['avif', 'webp']}
+                widths={[120, 240, 360]}
+                sizes="(min-width: 1024px) 120px, 80px"
+                alt=""
+                loading="eager"
+                fetchpriority={i === 0 ? 'high' : 'auto'}
+                draggable="false"
+              />
+            </div>
+          ))
+        }
+
+        <!-- Superficie del inserto (con huecos) -->
+        <div class="vb-insert"></div>
+
+        <!-- Pared frontal -->
+        <div class="vb-wall vb-wall--front">
+          <span>Solo para investigación</span>
+        </div>
+
+        <!-- Tapa -->
+        <div class="vb-lid" data-vb-lid>
+          <div class="vb-lid-face vb-lid-outer">
+            <span class="vb-wordmark"><b>Amino</b><i>One</i></span>
+          </div>
+          <div class="vb-lid-face vb-lid-inner">
+            <div class="vb-lid-mark">
+              <span class="vb-wordmark vb-wordmark--lg"><b>Amino</b><i>One</i></span>
+              <span class="vb-tagline">Bienvenido al laboratorio</span>
+            </div>
+            <div class="vb-lid-sheen" data-vb-sheen></div>
+          </div>
+          <div class="vb-lip vb-lip--front"></div>
+          <div class="vb-lip vb-lip--back"></div>
+          <div class="vb-lip vb-lip--left"></div>
+          <div class="vb-lip vb-lip--right"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<script>
+  import { gsap } from 'gsap';
+
+  const root = document.querySelector<HTMLElement>('[data-vialbox]');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (root && !reduce) {
+    const scene = root.querySelector<HTMLElement>('[data-vb-scene]')!;
+    const lid = root.querySelector<HTMLElement>('[data-vb-lid]')!;
+    const sheen = root.querySelector<HTMLElement>('[data-vb-sheen]')!;
+    const vials = gsap.utils.toArray<HTMLElement>('[data-vb-vial]', root);
+    const shadows = gsap.utils.toArray<HTMLElement>('[data-vb-vshadow]', root);
+
+    // Estado inicial (la CSS define el estado final).
+    gsap.set(scene, { opacity: 0, '--lift': 60 });
+    gsap.set(lid, { '--lid': 0 });
+    gsap.set(vials, {
+      opacity: 0,
+      '--vz': 460,
+      '--vr': (i: number) => [-16, 12, -9, 18][i % 4],
+      '--vt': (i: number) => [-24, 20, -20, 22][i % 4],
+    });
+    gsap.set(shadows, { opacity: 0, scale: 1.5 });
+    root.classList.add('is-ready');
+
+    const tl = gsap.timeline({ delay: 0.15, defaults: { ease: 'power3.out' } });
+    tl.to(scene, { opacity: 1, '--lift': 0, duration: 1.1 })
+      .to(lid, { '--lid': 104, duration: 1.6, ease: 'power3.inOut' }, '-=0.35')
+      .addLabel('drop', '-=0.5')
+      .to(vials, { opacity: 1, duration: 0.3, ease: 'none', stagger: 0.16 }, 'drop')
+      .to(vials, { '--vz': 0, '--vr': 0, '--vt': 0, duration: 1.1, ease: 'expo.out', stagger: 0.16 }, 'drop')
+      .to(shadows, { opacity: 1, scale: 1, duration: 0.9, ease: 'power2.out', stagger: 0.16 }, 'drop+=0.15')
+      .fromTo(sheen, { xPercent: -120 }, { xPercent: 260, duration: 1.6, ease: 'power2.inOut' }, '-=0.5');
+  }
+</script>
+
+<style>
+  .vb {
+    /* Ruido fino para dar textura de cartón soft-touch / espuma */
+    --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .32 0 0 0 -.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --navy-hi: #2a3b78;
+    --navy: #18244f;
+    --navy-lo: #0f1836;
+    --navy-deep: #080e22;
+
+    container-type: inline-size;
+    width: 100%;
+    margin: 0;
+  }
+
+  /* Evita ver el estado final antes de que arranque la animación */
+  :global(html.motion-ok) .vb:not(.is-ready) .vb-scene {
+    opacity: 0;
+  }
+
+  .vb-viewport {
+    /* 1 unidad de caja; el lienzo de diseño mide 720 × 680 unidades */
+    --u: min(1px, calc(100cqw / 720));
+    position: relative;
+    width: calc(var(--u) * 720);
+    height: calc(var(--u) * 680);
+    margin-inline: auto;
+    perspective: calc(var(--u) * 2200);
+    perspective-origin: 40% 10%;
+  }
+
+  .vb-scene {
+    --lift: 0;
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform: translateY(calc(var(--lift) * var(--u)));
+  }
+
+  .vb-stage {
+    --w: 620;
+    --d: 340;
+    --h: 84;
+    --depth: 46;
+    position: absolute;
+    left: calc(var(--u) * 50);
+    top: calc(var(--u) * 330);
+    width: calc(var(--u) * var(--w));
+    height: calc(var(--u) * var(--d));
+    transform-style: preserve-3d;
+    transform: rotateX(54deg) rotateZ(-7deg);
+  }
+
+  .vb-stage > * {
+    position: absolute;
+    transform-style: preserve-3d;
+  }
+
+  /* ---------- Sombras de suelo ---------- */
+  .vb-floor-shadow {
+    border-radius: calc(var(--u) * 30);
+    transform: translateZ(-1px);
+  }
+
+  .vb-floor-shadow--ambient {
+    inset: calc(var(--u) * -30) calc(var(--u) * -50) calc(var(--u) * -70) calc(var(--u) * -30);
+    background: radial-gradient(closest-side, rgb(17 27 54 / 0.42), rgb(17 27 54 / 0));
+    filter: blur(calc(var(--u) * 26));
+  }
+
+  .vb-floor-shadow--contact {
+    inset: calc(var(--u) * -4) calc(var(--u) * -6) calc(var(--u) * -12) calc(var(--u) * -4);
+    background: rgb(8 14 34 / 0.55);
+    filter: blur(calc(var(--u) * 6));
+  }
+
+  /* ---------- Paredes exteriores ---------- */
+  .vb-wall {
+    background-color: var(--navy);
+  }
+
+  .vb-wall--front {
+    left: 0;
+    top: calc(var(--u) * (var(--d) - var(--h)));
+    width: calc(var(--u) * var(--w));
+    height: calc(var(--u) * var(--h));
+    transform-origin: 50% 100%;
+    transform: rotateX(-90deg);
+    background:
+      var(--noise),
+      linear-gradient(90deg, rgb(255 255 255 / 0.06), transparent 35%, transparent 70%, rgb(0 0 0 / 0.18)),
+      linear-gradient(180deg, #24346c 0%, #1a2756 30%, #121c40 100%);
+    box-shadow:
+      inset 0 calc(var(--u) * 1.5) 0 rgb(170 190 255 / 0.28),
+      inset 0 calc(var(--u) * -10) calc(var(--u) * 14) rgb(0 0 0 / 0.25);
+    display: grid;
+    place-items: end center;
+    padding-bottom: calc(var(--u) * 16);
+  }
+
+  .vb-wall--front span {
+    font-size: calc(var(--u) * 9);
+    letter-spacing: 0.42em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: rgb(180 196 245 / 0.22);
+  }
+
+  .vb-wall--back {
+    left: 0;
+    top: 0;
+    width: calc(var(--u) * var(--w));
+    height: calc(var(--u) * var(--h));
+    transform-origin: 50% 0%;
+    transform: rotateX(90deg);
+    background: linear-gradient(0deg, #0c1430, #18244d);
+  }
+
+  .vb-wall--left,
+  .vb-wall--right {
+    top: 0;
+    width: calc(var(--u) * var(--h));
+    height: calc(var(--u) * var(--d));
+  }
+
+  .vb-wall--left {
+    left: 0;
+    transform-origin: 0 50%;
+    transform: rotateY(-90deg);
+    background: var(--noise), linear-gradient(90deg, #121c40, #22336a);
+  }
+
+  .vb-wall--right {
+    left: calc(var(--u) * (var(--w) - var(--h)));
+    transform-origin: 100% 50%;
+    transform: rotateY(90deg);
+    /* Lado en sombra respecto a la luz principal */
+    background: var(--noise), linear-gradient(270deg, #0c1431, #151f47);
+    box-shadow: inset calc(var(--u) * 1.5) 0 0 rgb(150 170 240 / 0.15);
+  }
+
+  /* ---------- Inserto de espuma ---------- */
+  .vb-insert {
+    inset: 0;
+    transform: translateZ(calc(var(--u) * var(--h)));
+    background:
+      var(--insert-bevels) 0 0 / 100% 100% no-repeat,
+      /* sombra de la tapa abierta proyectada en la zona trasera */
+      linear-gradient(180deg, rgb(4 8 22 / 0.55) 0%, rgb(4 8 22 / 0.15) 16%, transparent 34%),
+      radial-gradient(120% 90% at 25% 60%, rgb(120 145 230 / 0.1), transparent 60%),
+      var(--noise),
+      repeating-linear-gradient(135deg, rgb(255 255 255 / 0.016) 0 1.5px, transparent 1.5px 4px),
+      linear-gradient(180deg, #1b2856 0%, #17234d 100%);
+    -webkit-mask: var(--insert-mask) 0 0 / 100% 100% no-repeat;
+    mask: var(--insert-mask) 0 0 / 100% 100% no-repeat;
+    box-shadow:
+      inset 0 0 0 calc(var(--u) * 1.5) rgb(160 180 255 / 0.12),
+      inset 0 0 calc(var(--u) * 24) rgb(0 0 0 / 0.3);
+  }
+
+  /* ---------- Cavidades ---------- */
+  .vb-well {
+    left: calc(var(--u) * var(--x));
+    top: calc(var(--u) * var(--y));
+    width: calc(var(--u) * var(--slot-w));
+    height: calc(var(--u) * var(--slot-l));
+    transform: translateZ(calc(var(--u) * var(--h)));
+    transform-style: preserve-3d;
+  }
+
+  .vb-well > * {
+    position: absolute;
+  }
+
+  .vb-well-floor {
+    inset: 0;
+    border-radius: calc(var(--u) * var(--slot-r));
+    transform: translateZ(calc(var(--u) * var(--depth) * -1));
+    background:
+      radial-gradient(70% 55% at 50% 55%, rgb(80 105 190 / 0.14), transparent 70%),
+      var(--noise),
+      linear-gradient(180deg, #050a1a 0%, #0a1230 40%, #0d1636 100%);
+    box-shadow: inset 0 0 calc(var(--u) * 18) rgb(0 0 0 / 0.75);
+  }
+
+  .vb-well-shadow {
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    top: calc(var(--u) * 26);
+    bottom: calc(var(--u) * 18);
+    border-radius: calc(var(--u) * 40);
+    background: rgb(0 0 0 / 0.7);
+    filter: blur(calc(var(--u) * 9));
+  }
+
+  .vb-well-wall {
+    background-color: #0b1330;
+  }
+
+  /* Pared del fondo: mira al espectador, recibe la luz → algo más clara */
+  .vb-well-wall--back {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: calc(var(--u) * var(--depth));
+    transform-origin: 50% 0;
+    transform: rotateX(-90deg);
+    border-radius: calc(var(--u) * 6);
+    background:
+      var(--noise),
+      linear-gradient(180deg, #24346b 0%, #172350 35%, #0a1129 100%);
+  }
+
+  .vb-well-wall--left,
+  .vb-well-wall--right {
+    top: 0;
+    height: 100%;
+    width: calc(var(--u) * var(--depth));
+  }
+
+  .vb-well-wall--left {
+    left: 0;
+    transform-origin: 0 50%;
+    transform: rotateY(90deg);
+    background: linear-gradient(90deg, #070d22 0%, #0f1838 100%);
+  }
+
+  .vb-well-wall--right {
+    right: 0;
+    transform-origin: 100% 50%;
+    transform: rotateY(-90deg);
+    background: var(--noise), linear-gradient(270deg, #0a1129 0%, #1a2757 100%);
+  }
+
+  /* ---------- Viales ---------- */
+  .vb-vial {
+    --vz: 0;
+    --vr: 0;
+    --vt: 0;
+    left: calc(var(--u) * var(--x));
+    top: calc(var(--u) * var(--y));
+    width: calc(var(--u) * var(--vial-w));
+    /* Descansan dentro de la cavidad, por debajo de la superficie del inserto */
+    transform: translateZ(calc(var(--u) * (var(--h) - var(--depth) + 10 + var(--vz))))
+      rotateZ(calc(var(--vr) * 1deg)) rotateX(calc(var(--vt) * 1deg));
+  }
+
+  .vb-vial :global(picture) {
+    display: block;
+  }
+
+  .vb-vial :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  /* ---------- Tapa ---------- */
+  .vb-lid {
+    --lid: 104;
+    --o: 5; /* holgura: la tapa sobresale de la base */
+    --lip: 22;
+    left: calc(var(--u) * var(--o) * -1);
+    top: calc(var(--u) * var(--o) * -1);
+    width: calc(var(--u) * (var(--w) + var(--o) * 2));
+    height: calc(var(--u) * (var(--d) + var(--o) * 2));
+    transform-origin: 50% 0%;
+    transform: translateZ(calc(var(--u) * (var(--h) + 1))) rotateX(calc(var(--lid) * 1deg));
+    transform-style: preserve-3d;
+  }
+
+  .vb-lid > * {
+    position: absolute;
+  }
+
+  .vb-lid-face {
+    inset: 0;
+    backface-visibility: hidden;
+    overflow: hidden;
+  }
+
+  .vb-lid-outer {
+    background:
+      radial-gradient(110% 80% at 22% 8%, rgb(255 255 255 / 0.11), transparent 55%),
+      linear-gradient(90deg, transparent 80%, rgb(0 0 0 / 0.15)),
+      var(--noise),
+      linear-gradient(165deg, #26377a 0%, #1a2858 50%, #121d42 100%);
+    box-shadow:
+      inset 0 0 0 calc(var(--u) * 1.5) rgb(170 190 255 / 0.16),
+      inset 0 calc(var(--u) * 2) 0 rgb(200 215 255 / 0.12);
+    display: grid;
+    place-items: center;
+  }
+
+  .vb-lid-inner {
+    transform: rotateX(180deg);
+    background:
+      /* oclusión junto a la bisagra (abajo al abrir) */
+      linear-gradient(0deg, rgb(3 6 18 / 0.6) 0%, transparent 22%),
+      radial-gradient(75% 65% at 50% 42%, rgb(70 105 230 / 0.26), transparent 70%),
+      var(--noise),
+      repeating-linear-gradient(135deg, rgb(255 255 255 / 0.018) 0 1.5px, transparent 1.5px 4px),
+      linear-gradient(180deg, #1d2b5e 0%, #141f47 100%);
+    /* marco interior: grosor de las paredes de la tapa */
+    box-shadow:
+      inset 0 0 0 calc(var(--u) * 10) #101a3c,
+      inset 0 0 0 calc(var(--u) * 11.5) rgb(150 170 240 / 0.14),
+      inset 0 0 calc(var(--u) * 50) rgb(0 0 0 / 0.45);
+    display: grid;
+    place-items: center;
+  }
+
+  .vb-lid-mark {
+    display: grid;
+    justify-items: center;
+    gap: calc(var(--u) * 16);
+    transform: translateY(calc(var(--u) * -14));
+  }
+
+  .vb-wordmark {
+    font-size: calc(var(--u) * 44);
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: -0.05em;
+  }
+
+  /* Acabado foil: plata para AMINO, azul metalizado para ONE */
+  .vb-wordmark b,
+  .vb-wordmark i {
+    font-style: normal;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .vb-wordmark b {
+    font-weight: 900;
+    background-image: linear-gradient(180deg, #ffffff 0%, #dfe6f7 45%, #a9b6d8 55%, #eef2fb 100%);
+  }
+
+  .vb-wordmark i {
+    font-weight: 400;
+    background-image: linear-gradient(180deg, #7d9bff 0%, #4a72ee 45%, #2c4fc4 58%, #6d8cf7 100%);
+  }
+
+  .vb-wordmark--lg {
+    font-size: calc(var(--u) * 58);
+  }
+
+  .vb-tagline {
+    font-size: calc(var(--u) * 10);
+    font-weight: 600;
+    letter-spacing: 0.42em;
+    text-transform: uppercase;
+    color: rgb(140 165 240 / 0.7);
+  }
+
+  .vb-lid-sheen {
+    inset: -20% auto -20% 0;
+    width: 38%;
+    background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.1), transparent);
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+
+  /* Faldones de la tapa (grosor) */
+  .vb-lip {
+    background: var(--noise), linear-gradient(180deg, #24346d, #172251);
+    box-shadow: inset 0 calc(var(--u) * 1.5) 0 rgb(170 190 255 / 0.22);
+  }
+
+  .vb-lip--front,
+  .vb-lip--back {
+    left: 0;
+    width: 100%;
+    height: calc(var(--u) * var(--lip));
+    transform-origin: 50% 0;
+    transform: rotateX(-90deg);
+  }
+
+  .vb-lip--front {
+    top: 100%;
+  }
+
+  .vb-lip--back {
+    top: 0;
+    background: linear-gradient(180deg, #121c40, #0c1431);
+  }
+
+  .vb-lip--left,
+  .vb-lip--right {
+    top: 0;
+    height: 100%;
+    width: calc(var(--u) * var(--lip));
+  }
+
+  .vb-lip--left {
+    left: 0;
+    transform-origin: 0 50%;
+    transform: rotateY(90deg);
+  }
+
+  .vb-lip--right {
+    right: 0;
+    transform-origin: 100% 50%;
+    transform: rotateY(-90deg);
+    background: var(--noise), linear-gradient(270deg, #0f1838, #1b2858);
+  }
+</style>
