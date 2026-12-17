@@ -42,27 +42,69 @@ export async function api<T = any>(path: string, init: RequestInit & { json?: un
       body: json !== undefined ? JSON.stringify(json) : rest.body,
     });
   } catch {
-    throw new ApiError(0, 'No hay conexión con el servidor. Intenta de nuevo.');
+    throw new ApiError(0, 'Cannot reach the server. Please try again.');
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error ?? 'Error inesperado', data.details?.fields ?? {}, data.details?.code);
+  if (!res.ok) throw new ApiError(res.status, data.error ?? 'Unexpected error', data.details?.fields ?? {}, data.details?.code);
   return data as T;
 }
 
 // --- Tipos compartidos ------------------------------------------------------------------------
 export type OrderStatus = 'POR_COTIZAR' | 'PENDIENTE_PAGO' | 'PAGADO' | 'EN_PREPARACION' | 'ENVIADO' | 'ENTREGADO' | 'CANCELADO';
 
+/** Lista paginada del API. */
+export interface Page {
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+}
+
+/** Tarjeta de producto (listas). */
 export interface ApiProduct {
   slug: string;
   name: string;
   amount: string;
-  form: string;
+  form: string | null;
   accent: string;
-  priceCop: number | null;
+  priceCents: number | null;
   lot: string | null;
   inStock: boolean;
   imageUrl: string | null;
+  coa: { lot: string; purity: string | null } | null;
+}
+
+export interface ApiCoa {
+  id: string;
+  lot: string;
+  lab: string | null;
+  accession: string | null;
+  method: string | null;
+  panel: string | null;
+  purity: string | null;
+  language: string | null;
+  receivedAt: string | null;
+  issuedAt: string | null;
+  results: { assay: string; method: string; result: string }[];
+  published: boolean;
+  pages: number | null;
+  hasFile: boolean;
+  pdfUrl: string | null;
+  previews: { thumb: string; full: string }[];
+  createdAt: string;
+}
+
+/** Ficha completa (página de producto). */
+export interface ApiProductDetail extends Omit<ApiProduct, 'coa'> {
+  sku: string | null;
+  description: string | null;
+  casNumber: string | null;
+  formula: string | null;
+  molecularWeight: string | null;
+  storage: string | null;
+  extraSpecs: { label: string; value: string }[];
+  coa: ApiCoa | null;
 }
 
 export interface PublicOrder {
@@ -72,12 +114,12 @@ export interface PublicOrder {
   createdAt: string;
   customerFirstName: string;
   shipping: { city: string; department: string; carrier: string | null; trackingNumber: string | null };
-  items: { slug: string; name: string; amount: string; quantity: number; unitPriceCop: number | null }[];
-  subtotalCop: number | null;
-  shippingCop: number;
-  totalCop: number | null;
-  paidCop: number;
-  balanceCop: number | null;
+  items: { slug: string; name: string; amount: string; quantity: number; unitPriceCents: number | null }[];
+  subtotalCents: number | null;
+  shippingCents: number;
+  totalCents: number | null;
+  paidCents: number;
+  balanceCents: number | null;
   timeline: { status: OrderStatus | null; statusLabel: string | null; message: string; at: string }[];
   whatsappUrl: string;
 }
@@ -87,13 +129,46 @@ export interface PublicOrder {
 export const esc = (value: unknown) =>
   String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-export const cop = (value: number | null | undefined, empty = 'Por confirmar') =>
-  value == null
-    ? empty
-    : new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
+/** Centavos de USD → "$94.80". */
+export const usd = (cents: number | null | undefined, empty = 'To be confirmed') =>
+  cents == null ? empty : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
+
+/** Dólares escritos en un formulario ("94.80") → centavos (9480). Vacío → null. */
+export const toCents = (raw: FormDataEntryValue | null | undefined) => {
+  const text = String(raw ?? '').trim();
+  return text === '' ? null : Math.round(Number(text) * 100);
+};
+
+/** Centavos → valor para un <input type="number"> en dólares ("94.80"). */
+export const centsInput = (cents: number | null | undefined) => (cents == null ? '' : (cents / 100).toFixed(2));
+
+/** Fecha "solo día" (YYYY-MM-DD en UTC) → "November 19, 2026". */
+export const fmtDay = (iso: string | null | undefined) =>
+  iso ? new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso)) : '';
 
 export const fmtDate = (iso: string, withTime = true) =>
-  new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}) }).format(new Date(iso));
+  new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}) }).format(new Date(iso));
+
+/** Etiqueta visible por estado (los códigos internos siguen en español). Igual que statusLabels del API. */
+export const statusLabels: Record<OrderStatus, string> = {
+  POR_COTIZAR: 'Awaiting quote',
+  PENDIENTE_PAGO: 'Awaiting payment',
+  PAGADO: 'Paid',
+  EN_PREPARACION: 'Processing',
+  ENVIADO: 'Shipped',
+  ENTREGADO: 'Delivered',
+  CANCELADO: 'Cancelled',
+};
+
+/** Métodos de pago (enum PaymentMethod del API). */
+export const paymentMethods: Record<string, string> = {
+  ZELLE: 'Zelle',
+  CASH_APP: 'Cash App',
+  VENMO: 'Venmo',
+  BANK_TRANSFER: 'Bank transfer',
+  CASH: 'Cash',
+  OTHER: 'Other',
+};
 
 /** Clases Tailwind por estado (badge). */
 export const statusTone: Record<OrderStatus, string> = {

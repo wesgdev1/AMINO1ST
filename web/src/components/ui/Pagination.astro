@@ -1,0 +1,47 @@
+---
+/** Paginación con enlaces (páginas renderadas en el servidor). Conserva los demás parámetros de la URL. */
+interface Props {
+  page: number;
+  pages: number;
+  /** URL actual (para conservar ?q= y demás). */
+  url: URL;
+}
+const { page, pages, url } = Astro.props;
+
+const hrefFor = (n: number) => {
+  const u = new URL(url);
+  if (n <= 1) u.searchParams.delete('page');
+  else u.searchParams.set('page', String(n));
+  return `${u.pathname}${u.search}`;
+};
+
+// 1 … 4 5 [6] 7 8 … 20
+const nums: (number | '…')[] = [];
+for (let n = 1; n <= pages; n++) {
+  if (n === 1 || n === pages || Math.abs(n - page) <= 2) nums.push(n);
+  else if (nums[nums.length - 1] !== '…') nums.push('…');
+}
+const base = 'inline-grid h-10 min-w-10 place-items-center rounded-full px-3 text-sm font-semibold';
+---
+
+{
+  pages > 1 && (
+    <nav aria-label="Pagination" class="mt-12 flex flex-wrap items-center justify-center gap-1.5">
+      {page > 1 ? (
+        <a href={hrefFor(page - 1)} rel="prev" class={`${base} border border-line hover:bg-ice`}>← Previous</a>
+      ) : null}
+      {nums.map((n) =>
+        n === '…' ? (
+          <span class={`${base} text-muted`}>…</span>
+        ) : n === page ? (
+          <span aria-current="page" class={`${base} bg-brand-black text-white`}>{n}</span>
+        ) : (
+          <a href={hrefFor(n)} class={`${base} hover:bg-ice`}>{n}</a>
+        ),
+      )}
+      {page < pages ? (
+        <a href={hrefFor(page + 1)} rel="next" class={`${base} border border-line hover:bg-ice`}>Next →</a>
+      ) : null}
+    </nav>
+  )
+}

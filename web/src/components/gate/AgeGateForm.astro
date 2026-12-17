@@ -12,40 +12,40 @@ import { site } from '../../config/site';
   aria-labelledby="gate-title"
 >
   <h1 id="gate-title" class="text-[2rem] font-extrabold leading-[1.05] tracking-display text-brand-black sm:text-[2.75rem]">
-    Verificación de investigador
+    Researcher verification
   </h1>
   <p class="mt-4 text-[15px] leading-relaxed text-muted sm:text-[17px]">
-    {site.name} distribuye péptidos de investigación exclusivamente a investigadores y laboratorios calificados, para
-    uso <em class="not-italic">in vitro</em> y de laboratorio.
+    {site.name} supplies research peptides exclusively to qualified researchers and laboratories, for
+    <em class="not-italic">in vitro</em> and laboratory use.
   </p>
 
-  <!-- Fecha de nacimiento -->
+  <!-- Date of birth -->
   <div class="mt-9">
     <div
       class="group rounded-field border border-line bg-surface px-5 pb-3 pt-3.5 transition-[border-color,box-shadow] duration-200 focus-within:border-primary focus-within:shadow-[0_0_0_4px_rgb(52_95_224/0.12)] data-[invalid=true]:border-danger data-[invalid=true]:shadow-[0_0_0_4px_rgb(194_65_12/0.1)]"
       data-field="dob"
     >
-      <label for="dob" class="block text-[13px] font-semibold text-brand-black/80">Fecha de nacimiento</label>
+      <label for="dob" class="block text-[13px] font-semibold text-brand-black/80">Date of birth</label>
       <input
         id="dob"
         name="dob"
         type="text"
         inputmode="numeric"
         autocomplete="bday"
-        placeholder="DD / MM / AAAA"
+        placeholder="MM / DD / YYYY"
         maxlength="14"
         required
         aria-describedby="dob-hint dob-error"
         class="mt-1 w-full bg-transparent text-[19px] font-medium tracking-[0.01em] text-brand-black outline-none placeholder:font-normal placeholder:text-muted/70"
       />
     </div>
-    <p id="dob-hint" class="mt-2.5 px-5 text-[13px] text-muted">Debes tener {site.minAge} años o más.</p>
+    <p id="dob-hint" class="mt-2.5 px-5 text-[13px] text-muted">You must be {site.minAge} or older.</p>
     <p id="dob-error" class="mt-1.5 hidden items-center gap-1.5 px-5 text-[13px] font-medium text-danger" aria-live="polite">
       <CircleAlert size={15} aria-hidden="true" /><span></span>
     </p>
   </div>
 
-  <!-- Declaración -->
+  <!-- Declaration -->
   <div class="mt-5">
     <label
       for="confirm"
@@ -69,9 +69,9 @@ import { site } from '../../config/site';
         />
       </span>
       <span class="text-[15px] leading-relaxed text-brand-black/85 sm:text-base">
-        Confirmo que soy un <strong class="font-semibold text-brand-black">investigador calificado</strong> y que adquiero
-        productos únicamente para <strong class="font-semibold text-brand-black">investigación in vitro / de laboratorio</strong
-        >, no para uso humano ni veterinario.
+        I confirm that I am a <strong class="font-semibold text-brand-black">qualified researcher</strong> and that I am
+        purchasing products solely for <strong class="font-semibold text-brand-black">in vitro / laboratory research</strong
+        >, not for human or veterinary use.
       </span>
     </label>
     <p id="confirm-error" class="mt-1.5 hidden items-center gap-1.5 px-5 text-[13px] font-medium text-danger" aria-live="polite">
@@ -80,12 +80,12 @@ import { site } from '../../config/site';
   </div>
 
   <Button type="submit" size="lg" class="mt-7 w-full">
-    Ingresar a {site.name}
+    Enter {site.name}
     <ArrowRight size={19} aria-hidden="true" class="transition-transform duration-300 group-hover:translate-x-0.5" />
   </Button>
 
   <p class="mt-5 text-center text-[13px] leading-relaxed text-muted">
-    Al continuar declaras que la fecha y la declaración anteriores son verídicas.
+    By continuing you declare that the date and statement above are true.
   </p>
 </form>
 

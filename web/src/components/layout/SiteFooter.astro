@@ -5,68 +5,69 @@ import { site } from '../../config/site';
 
 const columns = [
   {
-    title: 'Catálogo',
+    title: 'Catalog',
     links: [
-      { label: 'Todos los compuestos', href: '/#catalogo' },
-      { label: 'Uso exclusivo en investigación', href: '/aviso-legal' },
+      { label: 'All compounds', href: '/products' },
+      { label: 'Research use only', href: '/legal' },
     ],
   },
   {
-    title: 'Recursos',
+    title: 'Resources',
     links: [
-      { label: 'Documentación de lotes', href: '/#documentacion' },
-      { label: 'Preguntas frecuentes', href: '/#preguntas' },
-      { label: 'Cómo trabajamos', href: '/#proceso' },
+      { label: 'Lot documentation', href: '/#documentation' },
+      { label: 'FAQ', href: '/#faq' },
+      { label: 'How we work', href: '/#process' },
     ],
   },
   {
-    title: 'Soporte',
+    title: 'Support',
     links: [
-      { label: 'Contacto', href: '/#contacto' },
-      { label: 'Envíos', href: '/#proceso' },
+      { label: 'Track an order', href: '/track' },
+      { label: `WhatsApp ${site.whatsappDisplay}`, href: `https://wa.me/${site.whatsappNumber}` },
+      { label: 'Shipping', href: '/#process' },
     ],
   },
   {
     title: 'Legal',
     links: [
-      { label: 'Aviso legal', href: '/aviso-legal' },
-      { label: 'Política de privacidad', href: '/aviso-legal' },
-      { label: 'Términos y condiciones', href: '/aviso-legal' },
+      { label: 'Legal notice', href: '/legal' },
+      { label: 'Privacy policy', href: '/legal' },
+      { label: 'Terms and conditions', href: '/legal' },
     ],
   },
 ];
 const year = new Date().getFullYear();
 ---
 
-<footer id="contacto" class="scroll-mt-28 bg-navy text-white">
+<footer id="contact" class="scroll-mt-28 bg-navy text-white">
   <div class="mx-auto max-w-[1240px] px-6 pb-10 pt-20 sm:px-10">
     <div class="grid gap-14 lg:grid-cols-[1.2fr_2fr]">
       <div>
         <Logo inverted class="text-[32px]" />
         <p class="mt-6 max-w-sm text-[17px] leading-relaxed text-white/70">
-          Distribución en Colombia de péptidos {site.productBrand} para investigación científica controlada en laboratorio.
+          {site.productBrand} research peptides supplied in the United States for controlled laboratory research.
         </p>
         <span
           class="mt-7 inline-flex rounded-full border border-white/25 px-4 py-2 text-xs font-semibold tracking-[0.14em] text-ice uppercase"
-          >Solo para investigación</span
+          >Research use only</span
         >
 
         <form class="mt-10" data-newsletter>
-          <label for="newsletter" class="text-[15px] text-white/80">Novedades del catálogo por correo</label>
+          <label for="newsletter" class="text-[15px] text-white/80">Catalog updates by email</label>
           <div class="mt-3 flex max-w-md gap-2">
             <input
               id="newsletter"
               type="email"
               required
               autocomplete="email"
-              placeholder="tu@laboratorio.edu.co"
+              placeholder="you@lab.edu"
               class="h-12 min-w-0 flex-1 rounded-full border border-white/15 bg-white px-5 text-[15px] text-brand-black outline-none placeholder:text-muted focus-visible:ring-4 focus-visible:ring-primary/40"
             />
             <button
               type="submit"
               class="inline-flex h-12 items-center gap-1.5 rounded-full bg-primary px-5 text-[15px] font-semibold transition-colors hover:bg-primary-hover"
             >
-              Suscribirme <ArrowRight size={17} aria-hidden="true" />
+              Subscribe <ArrowRight size={17} aria-hidden="true" />
             </button>
           </div>
           <p class="mt-2 min-h-5 text-sm text-ice" aria-live="polite" data-newsletter-msg></p>
@@ -94,18 +95,18 @@ const year = new Date().getFullYear();
     </div>
 
     <div class="mt-16 rounded-3xl border border-white/15 p-7 sm:p-9">
-      <h2 class="text-xs font-semibold tracking-[0.16em] uppercase">Aviso importante</h2>
+      <h2 class="text-xs font-semibold tracking-[0.16em] uppercase">Important notice</h2>
       <p class="mt-4 text-[15px] leading-relaxed text-white/70">
-        Los productos comercializados por {site.name} se destinan exclusivamente a investigación científica{" "}
-        <em>in vitro</em> y de laboratorio. No son medicamentos, alimentos, cosméticos ni suplementos dietarios. No son
-        aptos para uso humano ni veterinario y no están destinados a diagnosticar, tratar, curar ni prevenir enfermedad
-        alguna. Su comercialización está sujeta a la normativa colombiana aplicable.
+        Products sold by {site.name} are intended exclusively for <em>in vitro</em> and laboratory scientific research.
+        They are not drugs, food, cosmetics or dietary supplements. They are not for human or veterinary use and are not
+        intended to diagnose, treat, cure or prevent any disease. Their sale is subject to applicable U.S. federal and
+        state regulations.
       </p>
     </div>
 
     <div class="mt-10 flex flex-col justify-between gap-3 text-sm text-white/50 sm:flex-row">
-      <p>© {year} {site.name}. Todos los derechos reservados.</p>
-      <p>{site.productBrand} es una marca de su respectivo titular.</p>
+      <p>© {year} {site.name}. All rights reserved.</p>
+      <p>{site.productBrand} is a trademark of its respective owner.</p>
     </div>
   </div>
 </footer>
@@ -115,7 +116,7 @@ const year = new Date().getFullYear();
   document.querySelector<HTMLFormElement>('[data-newsletter]')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const form = e.currentTarget as HTMLFormElement;
-    form.querySelector('[data-newsletter-msg]')!.textContent = 'Gracias. La suscripción estará disponible muy pronto.';
+    form.querySelector('[data-newsletter-msg]')!.textContent = 'Thank you. Subscriptions will be available very soon.';
     form.reset();
   });
 </script>

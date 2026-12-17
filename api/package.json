@@ -1,5 +1,5 @@
 {
-  "name": "aminoone-api",
+  "name": "amino1st-api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,8 @@
     "db:studio": "prisma studio",
     "images:upload": "node --env-file-if-exists=.env scripts/upload-product-images.js",
     "coa:upload": "node --env-file-if-exists=.env scripts/upload-coas.js",
-    "prices:set": "node --env-file-if-exists=.env scripts/set-prices.js"
+    "prices:set": "node --env-file-if-exists=.env scripts/set-prices.js",
+    "admin:password": "node --env-file-if-exists=.env scripts/reset-password.js"
   },
   "engines": {
     "node": ">=22"

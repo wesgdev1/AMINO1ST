@@ -1,103 +1,141 @@
 ---
-import { Picture } from 'astro:assets';
 import { FileText, Download, MessageCircle, Truck, ScanLine, ShieldCheck } from '@lucide/astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteHeader from '../../components/layout/SiteHeader.astro';
 import SiteFooter from '../../components/layout/SiteFooter.astro';
 import ProductCard from '../../components/home/ProductCard.astro';
-import { coaPageUrl, coaPdfUrl, formatCop, formatDate, products, type Product } from '../../data/catalog';
+import { serverApi, ServerApiError } from '../../lib/server-api';
+import { API_URL, fmtDay, usd, type ApiProduct, type ApiProductDetail } from '../../lib/api';
 import { site } from '../../config/site';
 
-export function getStaticPaths() {
-  return products.map((product) => ({ params: { slug: product.slug }, props: { product } }));
+// Ficha renderada en el servidor: los productos y COA se crean/editan desde el CRM.
+export const prerender = false;
+
+const slug = Astro.params.slug ?? '';
+let p: ApiProductDetail;
+try {
+  ({ product: p } = await serverApi<{ product: ApiProductDetail }>(`/products/${encodeURIComponent(slug)}`));
+} catch (err) {
+  if (err instanceof ServerApiError && err.status === 404) {
+    return Astro.redirect('/products?missing=1', 302);
+  }
+  throw err;
 }
 
-interface Props {
-  product: Product;
+let others: ApiProduct[] = [];
+try {
+  others = (await serverApi<{ products: ApiProduct[] }>('/products?pageSize=4')).products.filter((o) => o.slug !== p.slug).slice(0, 3);
+} catch {
+  others = [];
 }
-const { product: p } = Astro.props;
+
+Astro.response.headers.set('cache-control', 'public, max-age=60');
+
 const coa = p.coa;
-const others = products.filter((o) => o.slug !== p.slug);
+const fileUrl = (download = false) => (coa?.pdfUrl ? `${API_URL}${coa.pdfUrl}${download ? '?download=1' : ''}` : '#');
 
-const specs: [string, string][] = [
-  ['Compuesto', p.name],
-  ['Presentación', p.amount],
-  ['Forma', p.form],
-  ['Número CAS', p.specs.cas],
-  ['Fórmula molecular', p.specs.formula],
-  ['Peso molecular', p.specs.molecularWeight],
-  ['Pureza (COA)', coa ? `${coa.purity} · HPLC-UV, lote ${coa.lot}` : 'Certificado en proceso'],
-  ['Almacenamiento', p.specs.storage],
-  ['SKU', p.sku],
-];
+const specs = (
+  [
+    ['Compound', p.name],
+    ['Presentation', p.amount],
+    ['Form', p.form],
+    ['CAS number', p.casNumber],
+    ['Molecular formula', p.formula],
+    ['Molecular weight', p.molecularWeight],
+    ['Purity (COA)', coa?.purity ? `${coa.purity}${coa.method ? ` · ${coa.method}` : ''}, lot ${coa.lot}` : null],
+    ['Storage', p.storage],
+    ...p.extraSpecs.map((s) => [s.label, s.value]),
+    ['SKU', p.sku],
+  ] as [string, string | null][]
+).filter((row): row is [string, string] => Boolean(row[1]));
 
 const perks = [
-  { Icon: MessageCircle, text: 'Pago coordinado por WhatsApp' },
-  { Icon: Truck, text: 'Envíos a toda Colombia' },
-  { Icon: ScanLine, text: 'Código de seguimiento del pedido' },
-  { Icon: ShieldCheck, text: coa ? `Certificado del lote ${coa.lot} publicado` : 'Certificado bajo solicitud' },
+  { Icon: MessageCircle, text: 'Payment arranged via WhatsApp' },
+  { Icon: Truck, text: 'Shipping across the United States' },
+  { Icon: ScanLine, text: 'Order tracking code' },
+  { Icon: ShieldCheck, text: coa ? `Lot ${coa.lot} certificate published` : 'Certificate available on request' },
 ];
 
-const whatsappCoa = `https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent(`Hola AMINOONE, quiero el certificado de análisis de ${p.name} ${p.amount}.`)}`;
+const coaNote = coa
+  ? [
+      coa.lab && `Issued by ${coa.lab}`,
+      coa.accession && `Accession ${coa.accession}`,
+      coa.receivedAt && `Sample received ${fmtDay(coa.receivedAt)}`,
+      coa.panel && `Panel: ${coa.panel}`,
+    ].filter(Boolean)
+  : [];
+
+const whatsappCoa = `https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent(`Hi AMINO1ST, I'd like the certificate of analysis for ${p.name} ${p.amount}.`)}`;
 ---
 
 <BaseLayout
   title={`${p.name} ${p.amount}`}
-  description={`${p.name} ${p.amount} AminoFirst para investigación in vitro. ${coa ? `Certificado de análisis del lote ${coa.lot}: pureza ${coa.purity}.` : ''}`}
+  description={`${site.productBrand} ${p.name} ${p.amount} for in vitro research.${coa?.purity ? ` Lot ${coa.lot} certificate of analysis: purity ${coa.purity}.` : ''}`}
   requireVerification
 >
   <div class="bg-surface">
     <SiteHeader />
-    <main id="contenido" class="mx-auto max-w-[1240px] px-4 pb-24 pt-8 sm:px-6">
-      <nav aria-label="Ruta" class="text-sm text-muted">
-        <a href="/#catalogo" class="hover:text-brand-black">Compuestos</a> <span aria-hidden="true">/</span>
+    <main id="content" class="mx-auto max-w-[1240px] px-4 pb-24 pt-8 sm:px-6">
+      <nav aria-label="Breadcrumb" class="text-sm text-muted">
+        <a href="/products" class="hover:text-brand-black">Compounds</a> <span aria-hidden="true">/</span>
         <span class="text-brand-black">{p.name}</span>
       </nav>
 
-      <!-- ======= Producto ======= -->
+      <!-- ======= Product ======= -->
       <section class="mt-6 grid items-start gap-10 lg:grid-cols-2 lg:gap-14">
         <div class="lg:sticky lg:top-28">
           <div class="rounded-[32px] p-4 sm:p-6" style={`background: linear-gradient(160deg, ${p.accent}14, ${p.accent}26)`}>
             <div class="overflow-hidden rounded-[24px] bg-[radial-gradient(80%_70%_at_50%_40%,#ffffff,#f1f5fb)]">
-              <Picture
-                src={p.image}
-                formats={['avif', 'webp']}
-                widths={[480, 720, 960]}
-                sizes="(min-width: 1024px) 560px, 92vw"
-                alt={`Caja y vial AminoFirst ${p.name} ${p.amount}, uso exclusivo en investigación`}
-                class="aspect-square w-full object-contain p-6 mix-blend-multiply"
-                loading="eager"
-              />
+              {
+                p.imageUrl ? (
+                  <img
+                    src={p.imageUrl}
+                    alt={`${site.productBrand} ${p.name} ${p.amount}, for research use only`}
+                    width="960"
+                    height="960"
+                    class="aspect-square w-full object-contain p-6 mix-blend-multiply"
+                    loading="eager"
+                  />
+                ) : (
+                  <div class="grid aspect-square w-full place-items-center p-6 text-center">
+                    <span class="text-5xl font-extrabold tracking-display" style={`color:${p.accent}`}>{p.name}</span>
+                  </div>
+                )
+              }
             </div>
             <div class="mt-3 flex justify-between px-2 text-[13px] text-muted">
               <span>{p.name} · {p.amount}</span>
-              <span>{p.lot ? `Lote ${p.lot}` : 'Lote por confirmar'}</span>
+              <span>{p.lot ? `Lot ${p.lot}` : 'Lot to be confirmed'}</span>
             </div>
           </div>
         </div>
 
         <div>
           <div class="flex flex-wrap gap-2">
-            {coa && <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">Pureza {coa.purity}</span>}
-            {coa && <span class="rounded-full bg-ice px-3 py-1 text-xs font-semibold text-primary ring-1 ring-primary/20">COA lote {coa.lot}</span>}
-            <span class="rounded-full bg-bg px-3 py-1 text-xs font-semibold text-brand-black ring-1 ring-line">Solo investigación</span>
+            {coa?.purity && <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">Purity {coa.purity}</span>}
+            {coa && <span class="rounded-full bg-ice px-3 py-1 text-xs font-semibold text-primary ring-1 ring-primary/20">COA lot {coa.lot}</span>}
+            <span class="rounded-full bg-bg px-3 py-1 text-xs font-semibold text-brand-black ring-1 ring-line">Research only</span>
           </div>
           <h1 class="mt-4 text-5xl font-extrabold tracking-display sm:text-6xl">{p.name}</h1>
-          <p class="mt-2 text-lg text-muted">{p.amount} · {p.form}</p>
-          <p class="mt-5 text-3xl font-extrabold tracking-tight" data-price-for={p.slug}>
-            {p.priceCop ? formatCop(p.priceCop) : 'Precio a consultar'}
-          </p>
-          <p class="mt-5 max-w-xl text-[17px] leading-relaxed text-brand-black/80">{p.description}</p>
+          <p class="mt-2 text-lg text-muted">{[p.amount, p.form].filter(Boolean).join(' · ')}</p>
+          <p class="mt-5 text-3xl font-extrabold tracking-tight">{usd(p.priceCents, 'Price on request')}</p>
+          {p.description && <p class="mt-5 max-w-xl whitespace-pre-line text-[17px] leading-relaxed text-brand-black/80">{p.description}</p>}
 
-          <div class="mt-7 flex flex-wrap items-center gap-3" data-buy={p.slug}>
-            <div class="flex h-12 items-center rounded-full border border-line">
-              <button type="button" class="grid size-12 place-items-center rounded-full text-lg hover:bg-ice" data-step="-1" aria-label="Quitar uno">−</button>
-              <span class="w-8 text-center font-semibold tabular-nums" data-qty>1</span>
-              <button type="button" class="grid size-12 place-items-center rounded-full text-lg hover:bg-ice" data-step="1" aria-label="Agregar uno">+</button>
-            </div>
-            <button type="button" class="btn btn-dark min-w-52" data-add>Agregar al pedido</button>
-            <a href="/pedido" class="hidden text-sm font-semibold text-primary hover:underline" data-go>Ver mi pedido →</a>
-          </div>
+          {
+            p.inStock ? (
+              <div class="mt-7 flex flex-wrap items-center gap-3" data-buy={p.slug}>
+                <div class="flex h-12 items-center rounded-full border border-line">
+                  <button type="button" class="grid size-12 place-items-center rounded-full text-lg hover:bg-ice" data-step="-1" aria-label="Remove one">−</button>
+                  <span class="w-8 text-center font-semibold tabular-nums" data-qty>1</span>
+                  <button type="button" class="grid size-12 place-items-center rounded-full text-lg hover:bg-ice" data-step="1" aria-label="Add one">+</button>
+                </div>
+                <button type="button" class="btn btn-dark min-w-52" data-add>Add to order</button>
+                <a href="/order" class="hidden text-sm font-semibold text-primary hover:underline" data-go>View my order →</a>
+              </div>
+            ) : (
+              <p class="mt-7 inline-flex h-12 items-center rounded-full bg-bg px-6 font-semibold text-muted">Out of stock</p>
+            )
+          }
 
           <ul class="mt-6 grid gap-2 sm:grid-cols-2">
             {
@@ -110,7 +148,7 @@ const whatsappCoa = `https://wa.me/${site.whatsappNumber}?text=${encodeURICompon
             }
           </ul>
 
-          <h2 class="mt-10 text-xl font-bold">Especificaciones</h2>
+          <h2 class="mt-10 text-xl font-bold">Specifications</h2>
           <dl class="mt-4 overflow-hidden rounded-2xl border border-line text-[15px]">
             {
               specs.map(([k, v]) => (
@@ -123,144 +161,169 @@ const whatsappCoa = `https://wa.me/${site.whatsappNumber}?text=${encodeURICompon
           </dl>
 
           <p class="mt-6 rounded-2xl bg-rose-50 p-4 text-sm leading-relaxed text-rose-950">
-            <strong>Uso exclusivo en investigación.</strong> Producto destinado solo a investigación in vitro y de laboratorio.
-            No apto para consumo humano o veterinario. No está destinado a diagnosticar, tratar, curar ni prevenir enfermedad alguna.
+            <strong>For research use only.</strong> This product is intended solely for in vitro and laboratory research.
+            Not for human or veterinary use. Not intended to diagnose, treat, cure or prevent any disease.
           </p>
         </div>
       </section>
 
-      <!-- ======= Certificado de análisis ======= -->
-      <section id="certificado" class="mt-24 scroll-mt-28" aria-labelledby="coa-title">
-        <p class="text-[13px] font-semibold tracking-[0.2em] text-muted uppercase">Certificado de análisis</p>
+      <!-- ======= Certificate of analysis ======= -->
+      <section id="certificate" class="mt-24 scroll-mt-28" aria-labelledby="coa-title">
+        <p class="text-[13px] font-semibold tracking-[0.2em] text-muted uppercase">Certificate of analysis</p>
         {
           coa ? (
             <>
               <div class="mt-3 flex flex-wrap items-end justify-between gap-4">
                 <h2 id="coa-title" class="text-4xl font-extrabold tracking-display sm:text-5xl">
-                  Lote {coa.lot} · {formatDate(coa.issuedAt)}
+                  Lot {coa.lot}{coa.issuedAt ? ` · ${fmtDay(coa.issuedAt)}` : ''}
                 </h2>
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
-                    {coa.results.length} resultados reportados · {coa.method}
-                  </span>
-                  <a href={coaPdfUrl(coa)} target="_blank" rel="noopener" class="btn btn-outline btn-sm">
-                    <FileText size={16} /> Ver PDF
-                  </a>
-                  <a href={coaPdfUrl(coa, true)} class="btn btn-dark btn-sm">
-                    <Download size={16} /> Descargar COA
-                  </a>
+                  {coa.results.length > 0 && (
+                    <span class="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
+                      {coa.results.length} results reported{coa.method ? ` · ${coa.method}` : ''}
+                    </span>
+                  )}
+                  {coa.pdfUrl && (
+                    <>
+                      <a href={fileUrl()} target="_blank" rel="noopener" class="btn btn-outline btn-sm">
+                        <FileText size={16} /> View PDF
+                      </a>
+                      <a href={fileUrl(true)} class="btn btn-dark btn-sm">
+                        <Download size={16} /> Download COA
+                      </a>
+                    </>
+                  )}
                 </div>
               </div>
 
-              <div class="mt-6 overflow-x-auto rounded-2xl border border-line">
-                <table class="w-full min-w-[560px] text-left text-[15px]">
-                  <thead class="bg-bg text-xs font-semibold tracking-wider text-muted uppercase">
-                    <tr>
-                      <th class="px-5 py-3">Ensayo</th>
-                      <th class="px-5 py-3">Método</th>
-                      <th class="px-5 py-3">Resultado</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-line">
-                    {coa.results.map((r) => (
+              {coa.results.length > 0 && (
+                <div class="mt-6 overflow-x-auto rounded-2xl border border-line">
+                  <table class="w-full min-w-[560px] text-left text-[15px]">
+                    <thead class="bg-bg text-xs font-semibold tracking-wider text-muted uppercase">
                       <tr>
-                        <td class="px-5 py-3.5 font-semibold">{r.assay}</td>
-                        <td class="px-5 py-3.5 text-muted">{r.method}</td>
-                        <td class="px-5 py-3.5">
-                          <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-sm font-semibold text-emerald-800">
-                            <span class="size-1.5 rounded-full bg-emerald-600" />
-                            {r.result}
-                          </span>
-                        </td>
+                        <th class="px-5 py-3">Assay</th>
+                        <th class="px-5 py-3">Method</th>
+                        <th class="px-5 py-3">Result</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                      {coa.results.map((r) => (
+                        <tr>
+                          <td class="px-5 py-3.5 font-semibold">{r.assay}</td>
+                          <td class="px-5 py-3.5 text-muted">{r.method || '—'}</td>
+                          <td class="px-5 py-3.5">
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-sm font-semibold text-emerald-800">
+                              <span class="size-1.5 rounded-full bg-emerald-600" />
+                              {r.result}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
               <p class="mt-3 text-sm text-muted">
-                Emitido por {coa.lab} · Accession {coa.accession} · Muestra recibida el {formatDate(coa.receivedAt)} · Panel: {coa.panel}.
-                Los resultados corresponden a la muestra analizada del lote {coa.lot}. Documento original en {coa.language === 'ES' ? 'español' : 'inglés'}.
+                {coaNote.length > 0 && `${coaNote.join(' · ')}. `}
+                Results apply to the tested sample from lot {coa.lot}.
+                {coa.language && ` Original document in ${coa.language === 'ES' ? 'Spanish' : coa.language === 'EN' ? 'English' : coa.language}.`}
               </p>
 
-              <h3 class="mt-10 text-lg font-bold">Documento original</h3>
-              <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                {Array.from({ length: coa.pages }, (_, i) => (
-                  <button
-                    type="button"
-                    data-zoom={coaPageUrl(coa, i + 1, 1600)}
-                    class="group overflow-hidden rounded-2xl border border-line bg-surface text-left transition-shadow hover:shadow-card"
-                    aria-label={`Ampliar página ${i + 1} del certificado`}
-                  >
-                    <img
-                      src={coaPageUrl(coa, i + 1, 800)}
-                      alt={`Certificado de análisis ${p.name} lote ${coa.lot}, página ${i + 1}`}
-                      loading="lazy"
-                      width="800"
-                      height="1035"
-                      class="aspect-[8.5/11] w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
-                    />
-                    <span class="block border-t border-line px-4 py-2.5 text-sm font-medium text-muted">Página {i + 1} de {coa.pages} · clic para ampliar</span>
-                  </button>
-                ))}
-              </div>
+              {coa.previews.length > 0 && (
+                <>
+                  <h3 class="mt-10 text-lg font-bold">Original document</h3>
+                  <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    {coa.previews.map((pv, i) => (
+                      <button
+                        type="button"
+                        data-zoom={pv.full}
+                        class="group overflow-hidden rounded-2xl border border-line bg-surface text-left transition-shadow hover:shadow-card"
+                        aria-label={`Enlarge page ${i + 1} of the certificate`}
+                      >
+                        <img
+                          src={pv.thumb}
+                          alt={`${p.name} lot ${coa.lot} certificate of analysis, page ${i + 1}`}
+                          loading="lazy"
+                          width="800"
+                          height="1035"
+                          class="aspect-[8.5/11] w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
+                        />
+                        <span class="block border-t border-line px-4 py-2.5 text-sm font-medium text-muted">
+                          Page {i + 1} of {coa.previews.length} · click to enlarge
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </>
           ) : (
             <div class="mt-3">
-              <h2 id="coa-title" class="text-4xl font-extrabold tracking-display sm:text-5xl">Certificado en proceso</h2>
+              <h2 id="coa-title" class="text-4xl font-extrabold tracking-display sm:text-5xl">Certificate in progress</h2>
               <div class="panel mt-6 flex flex-wrap items-center justify-between gap-4">
                 <p class="max-w-2xl text-[17px] text-muted">
-                  El certificado de análisis del lote vigente de {p.name} se publicará aquí en cuanto esté disponible. Mientras tanto
-                  puedes solicitar la documentación por WhatsApp.
+                  The certificate of analysis for the current {p.name} lot will be published here as soon as it is available. In the
+                  meantime, you can request the documentation on WhatsApp.
                 </p>
-                <a href={whatsappCoa} target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">Solicitar certificado</a>
+                <a href={whatsappCoa} target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">Request certificate</a>
               </div>
             </div>
           )
         }
       </section>
 
-      <!-- ======= Recomendados ======= -->
-      <section class="mt-24" aria-labelledby="rel-title">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-          <h2 id="rel-title" class="text-3xl font-extrabold tracking-display sm:text-4xl">También te puede interesar</h2>
-          <a href="/#catalogo" class="text-sm font-semibold text-primary hover:underline">Ver todo el catálogo</a>
-        </div>
-        <ul class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {others.map((o) => <li><ProductCard product={o} /></li>)}
-        </ul>
-      </section>
+      <!-- ======= Related ======= -->
+      {
+        others.length > 0 && (
+          <section class="mt-24" aria-labelledby="rel-title">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+              <h2 id="rel-title" class="text-3xl font-extrabold tracking-display sm:text-4xl">You may also be interested in</h2>
+              <a href="/products" class="text-sm font-semibold text-primary hover:underline">View the full catalog</a>
+            </div>
+            <ul class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {others.map((o) => (
+                <li>
+                  <ProductCard product={o} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
     </main>
     <SiteFooter />
   </div>
 
   <dialog data-lightbox class="m-auto max-h-[92dvh] w-[min(920px,94vw)] overflow-auto rounded-2xl p-0 backdrop:bg-brand-black/70">
     <form method="dialog" class="sticky top-0 flex justify-end bg-surface/90 p-2 backdrop-blur">
-      <button class="btn btn-outline btn-sm" aria-label="Cerrar">Cerrar ✕</button>
+      <button class="btn btn-outline btn-sm" aria-label="Close">Close ✕</button>
     </form>
-    <img data-lightbox-img alt="Certificado de análisis ampliado" class="w-full" />
+    <img data-lightbox-img alt="Enlarged certificate of analysis" class="w-full" />
   </dialog>
 </BaseLayout>
 
 <script>
   import { addToCart } from '../../lib/cart';
 
-  const buy = document.querySelector<HTMLElement>('[data-buy]')!;
-  const qtyEl = buy.querySelector<HTMLElement>('[data-qty]')!;
-  const addBtn = buy.querySelector<HTMLButtonElement>('[data-add]')!;
-  let qty = 1;
+  const buy = document.querySelector<HTMLElement>('[data-buy]');
+  if (buy) {
+    const qtyEl = buy.querySelector<HTMLElement>('[data-qty]')!;
+    const addBtn = buy.querySelector<HTMLButtonElement>('[data-add]')!;
+    let qty = 1;
 
-  buy.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) =>
-    b.addEventListener('click', () => {
-      qty = Math.min(Math.max(qty + Number(b.dataset.step), 1), 100);
-      qtyEl.textContent = String(qty);
-    }),
-  );
-  addBtn.addEventListener('click', () => {
-    addToCart(buy.dataset.buy!, qty);
-    addBtn.textContent = `Agregado ✓ (${qty})`;
-    buy.querySelector('[data-go]')!.classList.remove('hidden');
-    setTimeout(() => (addBtn.textContent = 'Agregar al pedido'), 1600);
-  });
+    buy.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) =>
+      b.addEventListener('click', () => {
+        qty = Math.min(Math.max(qty + Number(b.dataset.step), 1), 100);
+        qtyEl.textContent = String(qty);
+      }),
+    );
+    addBtn.addEventListener('click', () => {
+      addToCart(buy.dataset.buy!, qty);
+      addBtn.textContent = `Added ✓ (${qty})`;
+      buy.querySelector('[data-go]')!.classList.remove('hidden');
+      setTimeout(() => (addBtn.textContent = 'Add to order'), 1600);
+    });
+  }
 
   // Vista ampliada de las páginas del certificado.
   const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox]')!;

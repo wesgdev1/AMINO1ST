@@ -1,18 +1,22 @@
 export const site = {
-  name: 'AMINOONE',
+  name: 'AMINO1ST',
   /** Marca de los productos distribuidos. */
   productBrand: 'AminoFirst',
-  locale: 'es_CO',
-  lang: 'es-CO',
+  locale: 'en_US',
+  lang: 'en-US',
+  /** País de despacho (ISO 3166) para datos estructurados. */
+  country: 'US',
   description:
-    'AMINOONE distribuye en Colombia péptidos AminoFirst destinados exclusivamente a investigación científica in vitro y de laboratorio.',
+    'AMINO1ST supplies AminoFirst research peptides in the United States, intended exclusively for in vitro and laboratory research.',
   /**
-   * Mostrar "Distribuidor oficial de AminoFirst en Colombia" SOLO cuando
+   * Mostrar "Distribuidor oficial de AminoFirst" SOLO cuando
    * exista la autorización escrita correspondiente.
    */
   officialDistributor: false,
   /** WhatsApp de ventas y pagos (indicativo + número, sin '+'). Debe coincidir con WHATSAPP_NUMBER del API. */
-  whatsappNumber: '573208719438',
+  whatsappNumber: '18139199759',
+  /** Mismo número, formato legible. */
+  whatsappDisplay: '+1 (813) 919-9759',
   /** Edad mínima para acceder al sitio. */
   minAge: 18,
   /** URL de salida para quienes no cumplan los requisitos. */
@@ -20,5 +24,5 @@ export const site = {
 } as const;
 
 /** Cookie que recuerda la verificación (no almacena la fecha de nacimiento). */
-export const VERIFICATION_COOKIE = 'ao_verified';
+export const VERIFICATION_COOKIE = 'a1_verified';
 export const VERIFICATION_DAYS = 30;

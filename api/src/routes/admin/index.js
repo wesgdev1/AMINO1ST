@@ -15,8 +15,8 @@ adminRouter.get('/dashboard', async (_req, res) => {
   const [byStatus, customers, paid30, recent] = await prisma.$transaction([
     prisma.order.groupBy({ by: ['status'], _count: { _all: true }, orderBy: { status: 'asc' } }),
     prisma.customer.count(),
-    prisma.payment.aggregate({ where: { status: 'CONFIRMADO', createdAt: { gte: since } }, _sum: { amountCop: true } }),
-    prisma.order.findMany({ orderBy: { createdAt: 'desc' }, take: 8, select: { code: true, status: true, shipName: true, totalCop: true, createdAt: true } }),
+    prisma.payment.aggregate({ where: { status: 'CONFIRMADO', createdAt: { gte: since } }, _sum: { amountCents: true } }),
+    prisma.order.findMany({ orderBy: { createdAt: 'desc' }, take: 8, select: { code: true, status: true, shipName: true, totalCents: true, createdAt: true } }),
   ]);
   const counts = Object.fromEntries(Object.keys(statusLabels).map((s) => [s, 0]));
   for (const row of byStatus) counts[row.status] = row._count._all;
@@ -25,7 +25,7 @@ adminRouter.get('/dashboard', async (_req, res) => {
     counts,
     statusLabels,
     customers,
-    paidLast30DaysCop: paid30._sum.amountCop ?? 0,
+    paidLast30DaysCents: paid30._sum.amountCents ?? 0,
     recentOrders: recent.map((o) => ({ ...o, statusLabel: statusLabels[o.status] })),
   });
 });

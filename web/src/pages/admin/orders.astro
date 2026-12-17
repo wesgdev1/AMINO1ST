@@ -2,54 +2,53 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 
 const statuses = [
-  ['', 'Todos'],
-  ['POR_COTIZAR', 'Por cotizar'],
-  ['PENDIENTE_PAGO', 'Pendiente de pago'],
-  ['PAGADO', 'Pagado'],
-  ['EN_PREPARACION', 'En preparación'],
-  ['ENVIADO', 'Enviado'],
-  ['ENTREGADO', 'Entregado'],
-  ['CANCELADO', 'Cancelado'],
+  ['', 'All'],
+  ['POR_COTIZAR', 'Awaiting quote'],
+  ['PENDIENTE_PAGO', 'Awaiting payment'],
+  ['PAGADO', 'Paid'],
+  ['EN_PREPARACION', 'Processing'],
+  ['ENVIADO', 'Shipped'],
+  ['ENTREGADO', 'Delivered'],
+  ['CANCELADO', 'Cancelled'],
 ];
 ---
 
-<AdminLayout title="Pedidos" section="pedidos">
+<AdminLayout title="Orders" section="orders">
   <form data-filters class="flex flex-wrap gap-3">
-    <input class="field max-w-sm" name="q" type="search" placeholder="Código, nombre, celular o correo" />
+    <input class="field max-w-sm" name="q" type="search" placeholder="Code, name, phone or email" />
     <select class="field w-auto" name="status">
       {statuses.map(([v, l]) => <option value={v}>{l}</option>)}
     </select>
-    <button class="btn btn-dark" type="submit">Buscar</button>
+    <button class="btn btn-dark" type="submit">Search</button>
+    <p data-customer-filter class="hidden items-center gap-2 rounded-full bg-ice px-4 text-sm font-semibold text-primary">
+      Filtered by customer · <a href="/admin/orders" class="underline">clear</a>
+    </p>
   </form>
 
   <div class="panel mt-6 overflow-x-auto p-0 sm:p-0">
     <table class="w-full min-w-[760px] text-left text-[15px]">
       <thead class="border-b border-line text-xs font-semibold tracking-wider text-muted uppercase">
         <tr>
-          <th class="px-5 py-3">Código</th>
-          <th class="px-5 py-3">Cliente</th>
-          <th class="px-5 py-3">Ciudad</th>
-          <th class="px-5 py-3">Estado</th>
+          <th class="px-5 py-3">Code</th>
+          <th class="px-5 py-3">Customer</th>
+          <th class="px-5 py-3">City</th>
+          <th class="px-5 py-3">Status</th>
           <th class="px-5 py-3 text-right">Total</th>
-          <th class="px-5 py-3 text-right">Pagado</th>
-          <th class="px-5 py-3 text-right">Fecha</th>
+          <th class="px-5 py-3 text-right">Paid</th>
+          <th class="px-5 py-3 text-right">Date</th>
         </tr>
       </thead>
       <tbody data-rows class="divide-y divide-line"></tbody>
     </table>
   </div>
-  <div class="mt-4 flex items-center justify-between text-sm text-muted">
-    <p data-total></p>
-    <div class="flex gap-2">
-      <button type="button" class="btn btn-outline btn-sm" data-prev>Anterior</button>
-      <button type="button" class="btn btn-outline btn-sm" data-next>Siguiente</button>
-    </div>
-  </div>
+  <div data-pager></div>
 </AdminLayout>
 
 <script>
-  import { api, cop, esc, fmtDate, statusBadge, type OrderStatus } from '../../lib/api';
+  import { api, usd, esc, fmtDate, statusBadge, type OrderStatus } from '../../lib/api';
   import { errorMessage, requireSession, toast } from '../../lib/admin';
+  import { pageFromUrl, renderPager } from '../../lib/pager';
+  import type { Page } from '../../lib/api';
 
   type Row = {
     code: string;
@@ -57,47 +56,46 @@ const statuses = [
     statusLabel: string;
     shipName: string;
     shipCity: string;
-    totalCop: number | null;
-    paidCop: number;
+    totalCents: number | null;
+    paidCents: number;
     createdAt: string;
   };
 
   const form = document.querySelector<HTMLFormElement>('[data-filters]')!;
   const rows = document.querySelector<HTMLElement>('[data-rows]')!;
-  const prev = document.querySelector<HTMLButtonElement>('[data-prev]')!;
-  const next = document.querySelector<HTMLButtonElement>('[data-next]')!;
+  const pager = document.querySelector<HTMLElement>('[data-pager]')!;
   const params = new URLSearchParams(location.search);
+  const customerId = params.get('customerId');
+  if (customerId) document.querySelector('[data-customer-filter]')!.classList.replace('hidden', 'flex');
   (form.elements.namedItem('q') as HTMLInputElement).value = params.get('q') ?? '';
   (form.elements.namedItem('status') as HTMLSelectElement).value = params.get('status') ?? '';
-  let page = Number(params.get('page') ?? 1);
+  let page = pageFromUrl();
 
   const load = async () => {
     const q = new URLSearchParams();
     const data = new FormData(form);
     for (const k of ['q', 'status']) if (data.get(k)) q.set(k, String(data.get(k)));
+    if (customerId) q.set('customerId', customerId);
     if (page > 1) q.set('page', String(page));
     history.replaceState(null, '', `?${q}`);
     try {
-      const r = await api<{ total: number; pageSize: number; orders: Row[] }>(`/admin/orders?${q}`);
+      const r = await api<{ orders: Row[] } & Page>(`/admin/orders?${q}`);
       rows.innerHTML = r.orders.length
         ? r.orders
             .map(
-              (o) => `<tr class="cursor-pointer hover:bg-bg" data-href="/admin/pedido?codigo=${esc(o.code)}">
-                <td class="px-5 py-3"><a class="font-mono font-bold text-primary hover:underline" href="/admin/pedido?codigo=${esc(o.code)}">${esc(o.code)}</a></td>
+              (o) => `<tr class="cursor-pointer hover:bg-bg" data-href="/admin/order?code=${esc(o.code)}">
+                <td class="px-5 py-3"><a class="font-mono font-bold text-primary hover:underline" href="/admin/order?code=${esc(o.code)}">${esc(o.code)}</a></td>
                 <td class="px-5 py-3">${esc(o.shipName)}</td>
                 <td class="px-5 py-3 text-muted">${esc(o.shipCity)}</td>
                 <td class="px-5 py-3">${statusBadge(o.status, o.statusLabel)}</td>
-                <td class="px-5 py-3 text-right font-semibold tabular-nums">${cop(o.totalCop, '—')}</td>
-                <td class="px-5 py-3 text-right tabular-nums">${o.paidCop ? cop(o.paidCop) : '—'}</td>
+                <td class="px-5 py-3 text-right font-semibold tabular-nums">${usd(o.totalCents, '—')}</td>
+                <td class="px-5 py-3 text-right tabular-nums">${o.paidCents ? usd(o.paidCents) : '—'}</td>
                 <td class="whitespace-nowrap px-5 py-3 text-right text-sm text-muted">${fmtDate(o.createdAt)}</td>
               </tr>`,
             )
             .join('')
-        : '<tr><td colspan="7" class="px-5 py-10 text-center text-muted">No hay pedidos con esos filtros.</td></tr>';
-      const pages = Math.max(1, Math.ceil(r.total / r.pageSize));
-      document.querySelector('[data-total]')!.textContent = `${r.total} pedido(s) · página ${page} de ${pages}`;
-      prev.disabled = page <= 1;
-      next.disabled = page >= pages;
+        : '<tr><td colspan="7" class="px-5 py-10 text-center text-muted">No orders match those filters.</td></tr>';
+      renderPager(pager, r, (n) => ((page = n), load(), scrollTo({ top: 0 })), ['order', 'orders']);
     } catch (e) {
       toast(errorMessage(e), 'error');
     }
@@ -109,8 +107,6 @@ const statuses = [
     load();
   });
   (form.elements.namedItem('status') as HTMLSelectElement).addEventListener('change', () => form.requestSubmit());
-  prev.addEventListener('click', () => (page--, load()));
-  next.addEventListener('click', () => (page++, load()));
   rows.addEventListener('click', (e) => {
     const tr = (e.target as HTMLElement).closest<HTMLElement>('[data-href]');
     if (tr && !(e.target as HTMLElement).closest('a')) location.href = tr.dataset.href!;

@@ -37,4 +37,4 @@ export const toast = (message: string, tone: 'ok' | 'error' = 'ok') => {
   setTimeout(() => el.remove(), 3200);
 };
 
-export const errorMessage = (e: unknown) => (e instanceof ApiError ? e.message : 'Error inesperado');
+export const errorMessage = (e: unknown) => (e instanceof ApiError ? e.message : 'Unexpected error');

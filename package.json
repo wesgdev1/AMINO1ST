@@ -1,11 +1,12 @@
 {
-  "name": "aminoone",
+  "name": "amino1st",
   "private": true,
-  "description": "AMINOONE: front (web/, Astro) + API (api/, Express). En producción un solo servicio sirve ambos.",
+  "description": "AMINO1ST: front (web/, Astro) + API (api/, Express). En producción un solo servicio sirve ambos.",
   "engines": {
     "node": "24.x"
   },
   "scripts": {
+    "dev": "npx -y concurrently -k -n api,web -c blue,green \"npm --prefix api run dev\" \"npm --prefix web run dev\"",
     "build": "npm run build:web && npm run build:api",
     "build:web": "cd web && npm ci --include=dev && npm run build",
     "build:api": "cd api && npm ci --include=dev && npx prisma generate && npx prisma migrate deploy && npm run db:seed",

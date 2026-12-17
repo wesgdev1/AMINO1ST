@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copia de seguridad de la BD del VPS → deploy/backups/AAAA-MM-DD_HHMM.sql.gz (conserva 14 días).
-# Programar a diario (crontab -e):  0 3 * * * cd /opt/AMINO-ONE && sh deploy/backup.sh
+# Programar a diario (crontab -e):  0 3 * * * cd /opt/AMINO1ST && sh deploy/backup.sh
 set -e
 cd "$(dirname "$0")/.."
 mkdir -p deploy/backups

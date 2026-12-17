@@ -1,12 +1,12 @@
 ---
-import { Picture } from 'astro:assets';
-import { type Product, formatCop } from '../../data/catalog';
+import { usd, type ApiProduct } from '../../lib/api';
+import { site } from '../../config/site';
 
 interface Props {
-  product: Product;
+  product: ApiProduct;
 }
 const { product: p } = Astro.props;
-const href = `/productos/${p.slug}`;
+const href = `/products/${p.slug}`;
 ---
 
 <article
@@ -17,72 +17,82 @@ const href = `/productos/${p.slug}`;
       class="absolute left-3.5 top-3.5 z-10 inline-flex items-center gap-1.5 rounded-full bg-surface/90 px-3 py-1.5 text-xs font-semibold text-brand-black backdrop-blur"
     >
       <span class="size-1.5 rounded-full" style={`background:${p.accent}`}></span>
-      Solo investigación
+      Research only
     </span>
-    <Picture
-      src={p.image}
-      formats={['avif', 'webp']}
-      widths={[320, 480, 640]}
-      sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 90vw"
-      alt={`Caja y vial AminoFirst ${p.name} ${p.amount}, uso exclusivo en investigación`}
-      class="aspect-square w-full object-contain p-3 mix-blend-multiply transition-transform duration-500 ease-out-expo group-hover:scale-[1.04]"
-      loading="lazy"
-    />
+    {
+      p.imageUrl ? (
+        <img
+          src={p.imageUrl}
+          alt={`${site.productBrand} ${p.name} ${p.amount}, for research use only`}
+          width="640"
+          height="640"
+          loading="lazy"
+          decoding="async"
+          class="aspect-square w-full object-contain p-3 mix-blend-multiply transition-transform duration-500 ease-out-expo group-hover:scale-[1.04]"
+        />
+      ) : (
+        <span class="grid aspect-square w-full place-items-center p-6 text-center">
+          <span class="text-3xl font-extrabold tracking-display" style={`color:${p.accent}`}>{p.name}</span>
+        </span>
+      )
+    }
   </a>
 
   <div class="flex flex-1 flex-col px-3 pb-3 pt-5">
     <p class="text-xs font-semibold tracking-[0.14em] text-muted uppercase">
-      AminoFirst{p.lot ? ` · Lote ${p.lot}` : ''}
+      {site.productBrand}{p.lot ? ` · Lot ${p.lot}` : ''}
     </p>
     <h3 class="mt-1.5 text-2xl font-bold tracking-[-0.02em] text-brand-black">
       <a href={href} class="hover:text-primary">{p.name}</a>
     </h3>
-    <p class="mt-1 text-[15px] text-muted">{p.amount} · {p.form}</p>
+    <p class="mt-1 text-[15px] text-muted">{[p.amount, p.form].filter(Boolean).join(' · ')}</p>
     {
       p.coa ? (
         <p class="mt-2 inline-flex items-center gap-1.5 self-start rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
-          Pureza {p.coa.purity} · COA lote {p.coa.lot}
+          {p.coa.purity ? `Purity ${p.coa.purity} · ` : ''}COA lot {p.coa.lot}
         </p>
       ) : (
-        <p class="mt-2 inline-flex self-start rounded-full bg-bg px-2.5 py-1 text-xs font-semibold text-muted">COA en proceso</p>
+        <p class="mt-2 inline-flex self-start rounded-full bg-bg px-2.5 py-1 text-xs font-semibold text-muted">COA in progress</p>
       )
     }
 
     <div class="mt-auto flex items-center justify-between gap-3 pt-6">
-      <p class="whitespace-nowrap text-[17px] font-bold text-brand-black" data-price-for={p.slug}>
-        {p.priceCop ? formatCop(p.priceCop) : 'Precio a consultar'}
-      </p>
-      <a href={href} class="text-sm font-semibold text-muted underline-offset-4 hover:text-brand-black hover:underline">Detalles</a>
+      <p class="whitespace-nowrap text-[17px] font-bold text-brand-black">{usd(p.priceCents, 'Price on request')}</p>
+      <a href={href} class="text-sm font-semibold text-muted underline-offset-4 hover:text-brand-black hover:underline">Details</a>
     </div>
     <div class="mt-3">
-      <button
-        type="button"
-        data-add-to-cart={p.slug}
-        class="inline-flex h-11 w-full items-center justify-center rounded-full border border-line px-5 text-[15px] font-semibold text-brand-black transition-colors hover:border-brand-black hover:bg-brand-black hover:text-white data-added:border-primary data-added:bg-primary data-added:text-white"
-        aria-label={`Agregar ${p.name} ${p.amount} al pedido`}
-      >
-        <span data-label>Agregar al pedido</span>
-      </button>
+      {
+        p.inStock ? (
+          <button
+            type="button"
+            data-add-to-cart={p.slug}
+            class="inline-flex h-11 w-full items-center justify-center rounded-full border border-line px-5 text-[15px] font-semibold text-brand-black transition-colors hover:border-brand-black hover:bg-brand-black hover:text-white data-added:border-primary data-added:bg-primary data-added:text-white"
+            aria-label={`Add ${p.name} ${p.amount} to order`}
+          >
+            <span data-label>Add to order</span>
+          </button>
+        ) : (
+          <p class="inline-flex h-11 w-full items-center justify-center rounded-full bg-bg text-[15px] font-semibold text-muted">Out of stock</p>
+        )
+      }
     </div>
   </div>
 </article>
 
 <script>
   import { addToCart } from '../../lib/cart';
-  import { hydratePrices } from '../../lib/prices';
 
-  hydratePrices();
-
-  document.querySelectorAll<HTMLButtonElement>('[data-add-to-cart]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      addToCart(btn.dataset.addToCart!);
-      const label = btn.querySelector('[data-label]')!;
-      btn.toggleAttribute('data-added', true);
-      label.textContent = 'Agregado ✓';
-      setTimeout(() => {
-        btn.toggleAttribute('data-added', false);
-        label.textContent = 'Agregar al pedido';
-      }, 1400);
-    });
+  // Delegado: funciona también con tarjetas que llegan después (server islands).
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-add-to-cart]');
+    if (!btn) return;
+    addToCart(btn.dataset.addToCart!);
+    const label = btn.querySelector('[data-label]')!;
+    btn.toggleAttribute('data-added', true);
+    label.textContent = 'Added ✓';
+    setTimeout(() => {
+      btn.toggleAttribute('data-added', false);
+      label.textContent = 'Add to order';
+    }, 1400);
   });
 </script>

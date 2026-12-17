@@ -1,0 +1,83 @@
+---
+import { Search } from '@lucide/astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/layout/SiteHeader.astro';
+import SiteFooter from '../../components/layout/SiteFooter.astro';
+import ProductCard from '../../components/home/ProductCard.astro';
+import Pagination from '../../components/ui/Pagination.astro';
+import { serverApi } from '../../lib/server-api';
+import type { ApiProduct, Page } from '../../lib/api';
+
+// Catálogo completo con búsqueda y paginación (renderado en el servidor).
+export const prerender = false;
+
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 80);
+const page = Math.max(1, Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10) || 1);
+const missing = Astro.url.searchParams.has('missing');
+
+const params = new URLSearchParams({ page: String(page), pageSize: '12' });
+if (q) params.set('q', q);
+
+let data: { products: ApiProduct[] } & Page = { products: [], total: 0, page, pageSize: 12, pages: 0 };
+let failed = false;
+try {
+  data = await serverApi(`/products?${params}`);
+} catch {
+  failed = true;
+}
+Astro.response.headers.set('cache-control', 'public, max-age=60');
+---
+
+<BaseLayout title="Compounds" description="Research compounds catalog with lot-specific certificates of analysis." requireVerification>
+  <div class="bg-surface">
+    <SiteHeader />
+    <main id="content" class="mx-auto max-w-[1240px] px-4 pb-24 pt-10 sm:px-6">
+      <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+        <div>
+          <p class="text-[13px] font-semibold tracking-[0.2em] text-muted uppercase">The catalog</p>
+          <h1 class="mt-3 text-5xl font-extrabold tracking-display sm:text-6xl">Research compounds.</h1>
+          <p class="mt-3 text-muted">
+            {failed ? 'Catalog temporarily unavailable.' : `${data.total} ${data.total === 1 ? 'compound' : 'compounds'}${q ? ` matching “${q}”` : ''}`}
+          </p>
+        </div>
+        <form method="get" action="/products" role="search" class="flex w-full max-w-sm items-center gap-2">
+          <label class="sr-only" for="catalog-q">Search compounds</label>
+          <input id="catalog-q" name="q" type="search" value={q} placeholder="Search by name…" class="field" maxlength="80" />
+          <button class="btn btn-dark btn-sm" aria-label="Search"><Search size={17} /></button>
+        </form>
+      </div>
+
+      {missing && <p class="panel mt-8 text-muted">That product is no longer available. Browse the current catalog below.</p>}
+
+      {
+        data.products.length ? (
+          <ul class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {data.products.map((p) => (
+              <li>
+                <ProductCard product={p} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          !failed && (
+            <p class="panel mt-10 text-muted">
+              No compounds found.{' '}
+              {q && (
+                <a href="/products" class="font-semibold text-primary hover:underline">
+                  Clear search
+                </a>
+              )}
+            </p>
+          )
+        )
+      }
+
+      <Pagination page={data.page} pages={data.pages} url={Astro.url} />
+
+      <p class="mt-14 rounded-2xl bg-rose-50 p-4 text-sm leading-relaxed text-rose-950">
+        <strong>For research use only.</strong> Not for human or veterinary use. Not intended to diagnose, treat, cure or prevent any disease.
+      </p>
+    </main>
+    <SiteFooter />
+  </div>
+</BaseLayout>

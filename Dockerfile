@@ -1,16 +1,15 @@
-# AMINOONE: imagen única (front Astro compilado + API Express) para VPS con Docker.
-# Render NO usa este archivo (render.yaml usa runtime: node).
+# AMINO1ST: imagen única (front Astro compilado + API Express) para VPS con Docker.
 
-# ---------- 1) Front (Astro → web/dist) ----------
+# ---------- 1) Front (Astro → web/dist/client estático + web/dist/server SSR) ----------
 FROM node:24-bookworm-slim AS web
 WORKDIR /app/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --include=dev
 COPY web/ ./
 # Dominio público (sitemap, canonical). Sin PUBLIC_API_URL → la API va en el mismo origen.
-ARG SITE_URL=https://aminoone.tech
+ARG SITE_URL=https://amino1st.com
 ENV SITE_URL=$SITE_URL
-RUN npm run build
+RUN npm run build && npm prune --omit=dev
 
 # ---------- 2) API (dependencias + cliente Prisma) ----------
 FROM node:24-bookworm-slim AS api
@@ -29,6 +28,9 @@ ENV NODE_ENV=production PORT=4000
 WORKDIR /app
 COPY --from=api --chown=node:node /app/api ./api
 COPY --from=web --chown=node:node /app/web/dist ./web/dist
+# Dependencias de producción del front: el handler SSR (catálogo, fichas) las importa en runtime.
+COPY --from=web --chown=node:node /app/web/node_modules ./web/node_modules
+COPY --from=web --chown=node:node /app/web/package.json ./web/package.json
 USER node
 WORKDIR /app/api
 EXPOSE 4000

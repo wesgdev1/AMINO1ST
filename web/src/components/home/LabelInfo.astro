@@ -1,7 +1,7 @@
 ---
 import { Picture } from 'astro:assets';
 import { labelInfo } from '../../data/content';
-import { products } from '../../data/catalog';
+import { showcase as products } from '../../data/showcase';
 ---
 
 <section class="bg-surface py-24 sm:py-32" aria-labelledby="label-title">
@@ -17,7 +17,7 @@ import { products } from '../../data/catalog';
                 formats={['avif', 'webp']}
                 widths={[240, 360, 480]}
                 sizes="(min-width: 1024px) 260px, 45vw"
-                alt={`Empaque AminoFirst ${p.name} ${p.amount}`}
+                alt={`AminoFirst ${p.name} ${p.amount} packaging`}
                 class="aspect-square w-full object-contain p-3 mix-blend-multiply"
                 loading="lazy"
               />

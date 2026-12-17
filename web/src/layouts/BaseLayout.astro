@@ -8,7 +8,7 @@ interface Props {
   description?: string;
   /** Excluir de buscadores. */
   noindex?: boolean;
-  /** Redirige a /verificacion si el visitante no ha confirmado edad y uso. */
+  /** Redirige a /verify si el visitante no ha confirmado edad y uso. */
   requireVerification?: boolean;
   image?: string;
 }
@@ -21,7 +21,7 @@ const {
   image,
 } = Astro.props;
 
-const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · Péptidos para investigación científica`;
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · Research peptides for scientific research`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = image ? new URL(image, Astro.site) : undefined;
 const cookieName = VERIFICATION_COOKIE;
@@ -54,7 +54,7 @@ const cookieName = VERIFICATION_COOKIE;
       name: site.name,
       url: Astro.site?.toString(),
       description: site.description,
-      areaServed: 'CO',
+      areaServed: site.country,
     })} />
 
     <script is:inline>
@@ -65,7 +65,7 @@ const cookieName = VERIFICATION_COOKIE;
         <script is:inline define:vars={{ cookieName }}>
           if (!document.cookie.split('; ').some((c) => c === cookieName + '=1')) {
             var next = encodeURIComponent(location.pathname + location.search);
-            location.replace('/verificacion?next=' + next);
+            location.replace('/verify?next=' + next);
           }
         </script>
       )
@@ -74,9 +74,9 @@ const cookieName = VERIFICATION_COOKIE;
   </head>
   <body class="min-h-dvh bg-bg text-brand-black">
     <a
-      href="#contenido"
+      href="#content"
       class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2 focus:shadow-soft"
-      >Saltar al contenido</a
+      >Skip to content</a
     >
     <slot />
   </body>

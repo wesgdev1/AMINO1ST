@@ -24,11 +24,11 @@ export const getAccount = () =>
       throw e;
     }));
 
-/** Exige sesión; si no hay, lleva a /cuenta/ingresar y vuelve aquí después. */
+/** Exige sesión; si no hay, lleva a /account/login y vuelve aquí después. */
 export const requireAccount = async () => {
   const account = await getAccount();
   if (!account) {
-    location.replace(`/cuenta/ingresar?next=${encodeURIComponent(location.pathname + location.search)}`);
+    location.replace(`/account/login?next=${encodeURIComponent(location.pathname + location.search)}`);
     throw new Error('redirect');
   }
   return account;

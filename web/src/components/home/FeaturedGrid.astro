@@ -1,0 +1,27 @@
+---
+/** Server island: productos destacados leídos del API en cada visita. */
+import ProductCard from './ProductCard.astro';
+import { serverApi } from '../../lib/server-api';
+import type { ApiProduct } from '../../lib/api';
+
+let products: ApiProduct[] = [];
+try {
+  ({ products } = await serverApi<{ products: ApiProduct[] }>('/products?pageSize=8'));
+} catch {
+  products = [];
+}
+---
+
+{
+  products.length ? (
+    <ul class="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {products.map((p) => (
+        <li>
+          <ProductCard product={p} />
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p class="panel mt-14 text-muted">The catalog is temporarily unavailable. Please try again in a few minutes.</p>
+  )
+}

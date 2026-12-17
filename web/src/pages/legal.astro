@@ -4,26 +4,27 @@ import Logo from '../components/brand/Logo.astro';
 import { site } from '../config/site';
 ---
 
-<BaseLayout title="Aviso legal">
-  <header class="px-6 pt-6 sm:px-10 sm:pt-8"><Logo href="/verificacion" class="text-[26px]" /></header>
-  <main id="contenido" class="mx-auto max-w-3xl px-6 py-16 sm:py-24">
-    <h1 class="text-4xl font-extrabold tracking-display sm:text-5xl">Aviso legal</h1>
+<BaseLayout title="Legal notice">
+  <header class="px-6 pt-6 sm:px-10 sm:pt-8"><Logo href="/verify" class="text-[26px]" /></header>
+  <main id="content" class="mx-auto max-w-3xl px-6 py-16 sm:py-24">
+    <h1 class="text-4xl font-extrabold tracking-display sm:text-5xl">Legal notice</h1>
     <div class="mt-10 space-y-6 text-[17px] leading-relaxed text-muted">
       <p>
-        {site.name} es una marca comercial independiente que comercializa en Colombia productos de la marca
-        {site.productBrand}, destinados exclusivamente a investigación científica <em>in vitro</em> y de laboratorio.
+        {site.name} supplies {site.productBrand}-branded products in the United States, intended exclusively for
+        <em>in vitro</em> and laboratory scientific research.
       </p>
       <p>
-        Los productos no son medicamentos, suplementos ni alimentos. No están destinados al consumo humano o animal, ni a
-        procedimientos de diagnóstico, prevención o tratamiento de enfermedad alguna. {site.name} no realiza afirmaciones
-        terapéuticas ni recomendaciones de uso en personas o animales.
+        The products are not drugs, supplements or food. They are not intended for human or animal consumption, nor for
+        the diagnosis, prevention or treatment of any disease. {site.name} makes no therapeutic claims and no
+        recommendations for use in humans or animals. These products have not been evaluated by the U.S. Food and Drug
+        Administration.
       </p>
       <p>
-        El acceso a este sitio está restringido a personas de {site.minAge} años o más que declaren ser investigadores o
-        representantes de laboratorios calificados. La comercialización de los productos está sujeta a la normativa
-        colombiana aplicable.
+        Access to this site is restricted to individuals aged {site.minAge} or older who state they are qualified
+        researchers or representatives of qualified laboratories. The sale of these products is subject to applicable U.S.
+        federal and state regulations.
       </p>
-      <p class="text-sm">Texto provisional: debe ser revisado y aprobado por asesoría legal antes de su publicación.</p>
+      <p class="text-sm">Draft text: must be reviewed and approved by legal counsel before publication.</p>
     </div>
   </main>
 </BaseLayout>

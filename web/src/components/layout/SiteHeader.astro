@@ -10,7 +10,7 @@ import { navLinks } from '../../data/content';
   >
     <Logo href="/" class="text-[22px] sm:text-[26px]" />
 
-    <nav aria-label="Principal" class="hidden lg:block">
+    <nav aria-label="Main" class="hidden lg:block">
       <ul class="flex items-center gap-1">
         {
           navLinks.map((l) => (
@@ -31,15 +31,15 @@ import { navLinks } from '../../data/content';
     </nav>
 
     <div class="flex items-center gap-1">
-      <a href="/cuenta" class="inline-grid size-11 place-items-center rounded-full text-brand-black transition-colors hover:bg-ice" aria-label="Mi cuenta" title="Mi cuenta"><UserRound size={21} stroke-width={1.75} /></a>
-      <a href="/pedido" class="relative inline-grid size-11 place-items-center rounded-full text-brand-black transition-colors hover:bg-ice" aria-label="Mi pedido" title="Mi pedido">
+      <a href="/account" class="inline-grid size-11 place-items-center rounded-full text-brand-black transition-colors hover:bg-ice" aria-label="My account" title="My account"><UserRound size={21} stroke-width={1.75} /></a>
+      <a href="/order" class="relative inline-grid size-11 place-items-center rounded-full text-brand-black transition-colors hover:bg-ice" aria-label="My order" title="My order">
         <ShoppingBag size={21} stroke-width={1.75} />
         <span data-cart-count class="absolute right-0.5 top-0.5 hidden min-w-5 rounded-full bg-primary px-1 text-center text-[11px] font-bold leading-5 text-white"></span>
       </a>
       <button
         type="button"
         class="inline-grid size-11 place-items-center rounded-full text-brand-black transition-colors hover:bg-ice lg:hidden"
-        aria-label="Abrir menú"
+        aria-label="Open menu"
         aria-expanded="false"
         aria-controls="mobile-nav"
         data-menu-toggle
@@ -50,10 +50,10 @@ import { navLinks } from '../../data/content';
     </div>
   </div>
 
-  <!-- Menú móvil -->
+  <!-- Mobile menu -->
   <nav
     id="mobile-nav"
-    aria-label="Principal móvil"
+    aria-label="Main mobile"
     class="mx-auto mt-2 hidden max-w-[1240px] overflow-hidden rounded-[28px] border border-white/80 bg-surface/95 p-3 shadow-card backdrop-blur-xl lg:hidden"
     data-mobile-nav
   >
@@ -94,7 +94,7 @@ import { navLinks } from '../../data/content';
   const setOpen = (open: boolean) => {
     panel.classList.toggle('hidden', !open);
     toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     toggle.querySelector('.menu-open')!.classList.toggle('hidden', open);
     toggle.querySelector('.menu-close')!.classList.toggle('hidden', !open);
   };

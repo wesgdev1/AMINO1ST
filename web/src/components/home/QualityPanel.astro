@@ -1,12 +1,12 @@
 ---
 import { Picture } from 'astro:assets';
 import { quality } from '../../data/content';
-import { productBySlug } from '../../data/catalog';
+import { showcaseBySlug as productBySlug } from '../../data/showcase';
 
 const nad = productBySlug('nad');
 ---
 
-<section id="calidad" class="scroll-mt-28 bg-bg py-24 sm:py-32" aria-labelledby="quality-title">
+<section id="quality" class="scroll-mt-28 bg-bg py-24 sm:py-32" aria-labelledby="quality-title">
   <div class="mx-auto grid max-w-[1240px] items-center gap-12 px-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16">
     <div>
       <p class="text-[13px] font-semibold tracking-[0.2em] text-muted uppercase" data-reveal>{quality.eyebrow}</p>
@@ -38,7 +38,7 @@ const nad = productBySlug('nad');
             formats={['avif', 'webp']}
             widths={[400, 640, 880]}
             sizes="(min-width: 1024px) 520px, 90vw"
-            alt={`Caja y vial AminoFirst ${nad.name} ${nad.amount}, uso exclusivo en investigación`}
+            alt={`AminoFirst ${nad.name} ${nad.amount} box and vial, for research use only`}
             class="aspect-[4/3.4] w-full object-contain p-6 mix-blend-multiply"
             loading="lazy"
           />

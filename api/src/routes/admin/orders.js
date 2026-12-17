@@ -2,9 +2,10 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../db.js';
 import { badRequest, notFound } from '../../lib/errors.js';
-import { normalizeOrderCode, statusLabels } from '../../lib/format.js';
+import { formatUsd, normalizeOrderCode, paymentMethodLabels, statusLabels } from '../../lib/format.js';
 import { signedPrivateUrl, uploadImage } from '../../lib/cloudinary.js';
 import { imageUpload } from '../../middleware/upload.js';
+import { pageArgs, pageMeta, pageQuery } from '../../lib/pagination.js';
 import { validate } from '../../middleware/validate.js';
 import { changeStatus, findOrderByCode, recalcOrder, STATUS_FLOW, whatsappUrl } from '../../services/orders.js';
 
@@ -14,7 +15,7 @@ const STATUSES = Object.keys(STATUS_FLOW);
 
 const loadOrder = async (rawCode) => {
   const order = await findOrderByCode(normalizeOrderCode(rawCode));
-  if (!order) throw notFound('Pedido');
+  if (!order) throw notFound('Order');
   return order;
 };
 
@@ -23,7 +24,7 @@ const adminOrderView = (order) => ({
   ...order,
   statusLabel: statusLabels[order.status],
   nextStatuses: STATUS_FLOW[order.status].map((s) => ({ value: s, label: statusLabels[s] })),
-  balanceCop: order.totalCop == null ? null : Math.max(order.totalCop - order.paidCop, 0),
+  balanceCents: order.totalCents == null ? null : Math.max(order.totalCents - order.paidCents, 0),
   whatsappUrl: whatsappUrl(order),
   customerWhatsappUrl: `https://wa.me/${order.shipPhone}`,
   payments: order.payments.map(({ receiptPublicId, receiptFormat, ...p }) => ({
@@ -36,14 +37,15 @@ const adminOrderView = (order) => ({
 const listSchema = z.object({
   status: z.enum(STATUSES).optional(),
   q: z.string().trim().max(100).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  customerId: z.string().trim().max(40).optional(),
+  ...pageQuery(25, 100),
 });
 
 adminOrdersRouter.get('/', validate({ query: listSchema }), async (req, res) => {
-  const { status, q, page, pageSize } = req.query;
+  const { status, q, customerId } = req.query;
   const where = {
     ...(status ? { status } : {}),
+    ...(customerId ? { customerId } : {}),
     ...(q
       ? {
           OR: [
@@ -60,15 +62,12 @@ adminOrdersRouter.get('/', validate({ query: listSchema }), async (req, res) => 
     prisma.order.findMany({
       where,
       orderBy: { createdAt: 'desc' },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
+      ...pageArgs(req.query),
       include: { _count: { select: { items: true } }, customer: { select: { id: true, fullName: true } } },
     }),
   ]);
   res.json({
-    total,
-    page,
-    pageSize,
+    ...pageMeta(req.query, total),
     orders: orders.map((o) => ({ ...o, statusLabel: statusLabels[o.status] })),
   });
 });
@@ -94,27 +93,27 @@ adminOrdersRouter.post('/:code/status', validate({ body: statusSchema }), async 
 
 // --- Edición: precios, envío, guía, notas internas --------------------------------------------
 const updateSchema = z.object({
-  shippingCop: z.number().int().min(0).max(10_000_000).optional(),
+  shippingCents: z.number().int().min(0).max(1_000_000).optional(),
   carrier: z.string().trim().max(80).nullable().optional(),
   trackingNumber: z.string().trim().max(80).nullable().optional(),
   internalNotes: z.string().trim().max(4000).nullable().optional(),
   items: z
-    .array(z.object({ id: z.string(), unitPriceCop: z.number().int().min(0).max(100_000_000).nullable() }))
+    .array(z.object({ id: z.string(), unitPriceCents: z.number().int().min(0).max(10_000_000).nullable() }))
     .optional(),
 });
 
 adminOrdersRouter.patch('/:code', validate({ body: updateSchema }), async (req, res) => {
   const order = await loadOrder(req.params.code);
   const { items, ...fields } = req.body;
-  if (['ENTREGADO', 'CANCELADO'].includes(order.status) && (items || fields.shippingCop != null)) {
-    throw badRequest('No se pueden cambiar montos de un pedido entregado o cancelado');
+  if (['ENTREGADO', 'CANCELADO'].includes(order.status) && (items || fields.shippingCents != null)) {
+    throw badRequest('Amounts cannot be changed on a delivered or cancelled order');
   }
 
   await prisma.$transaction(async (tx) => {
     if (items?.length) {
       for (const item of items) {
-        if (!order.items.some((i) => i.id === item.id)) throw badRequest('Producto no pertenece al pedido');
-        await tx.orderItem.update({ where: { id: item.id }, data: { unitPriceCop: item.unitPriceCop } });
+        if (!order.items.some((i) => i.id === item.id)) throw badRequest('Product does not belong to this order');
+        await tx.orderItem.update({ where: { id: item.id }, data: { unitPriceCents: item.unitPriceCents } });
       }
     }
     await tx.order.update({ where: { id: order.id }, data: fields });
@@ -122,7 +121,7 @@ adminOrdersRouter.patch('/:code', validate({ body: updateSchema }), async (req, 
       await tx.orderEvent.create({
         data: {
           orderId: order.id,
-          message: `Guía de envío: ${fields.carrier ?? order.carrier ?? ''} ${fields.trackingNumber}`.replace(/\s+/g, ' ').trim(),
+          message: `Tracking number: ${fields.carrier ?? order.carrier ?? ''} ${fields.trackingNumber}`.replace(/\s+/g, ' ').trim(),
           authorId: req.user.id,
         },
       });
@@ -142,17 +141,17 @@ adminOrdersRouter.post('/:code/events', validate({ body: noteSchema }), async (r
 });
 
 // --- Pagos (confirmados manualmente tras recibir el comprobante por WhatsApp) ------------------
-// multipart/form-data: amountCop, method, reference?, note?, receipt? (imagen)
+// multipart/form-data: amountCents (centavos), method, reference?, note?, receipt? (imagen)
 const paymentSchema = z.object({
-  amountCop: z.coerce.number().int().min(1, 'Monto inválido').max(100_000_000),
-  method: z.enum(['TRANSFERENCIA', 'NEQUI', 'DAVIPLATA', 'EFECTIVO', 'OTRO']),
+  amountCents: z.coerce.number().int().min(1, 'Invalid amount').max(10_000_000),
+  method: z.enum(Object.keys(paymentMethodLabels)),
   reference: z.string().trim().max(120).optional(),
   note: z.string().trim().max(500).optional(),
 });
 
 adminOrdersRouter.post('/:code/payments', imageUpload.single('receipt'), validate({ body: paymentSchema }), async (req, res) => {
   const order = await loadOrder(req.params.code);
-  if (order.status === 'CANCELADO') throw badRequest('El pedido está cancelado');
+  if (order.status === 'CANCELADO') throw badRequest('The order is cancelled');
 
   let receipt = null;
   if (req.file) {
@@ -172,7 +171,7 @@ adminOrdersRouter.post('/:code/payments', imageUpload.single('receipt'), validat
     await tx.orderEvent.create({
       data: {
         orderId: order.id,
-        message: `Pago registrado por ${new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(req.body.amountCop)} (${req.body.method.toLowerCase()}).`,
+        message: `Payment recorded: ${formatUsd(req.body.amountCents)} (${paymentMethodLabels[req.body.method]}).`,
         isPublic: false,
         authorId: req.user.id,
       },
@@ -185,11 +184,11 @@ adminOrdersRouter.post('/:code/payments', imageUpload.single('receipt'), validat
 adminOrdersRouter.post('/:code/payments/:paymentId/void', async (req, res) => {
   const order = await loadOrder(req.params.code);
   const payment = order.payments.find((p) => p.id === req.params.paymentId);
-  if (!payment) throw notFound('Pago');
-  if (payment.status === 'ANULADO') throw badRequest('El pago ya está anulado');
+  if (!payment) throw notFound('Payment');
+  if (payment.status === 'ANULADO') throw badRequest('The payment is already voided');
   await prisma.$transaction(async (tx) => {
     await tx.payment.update({ where: { id: payment.id }, data: { status: 'ANULADO' } });
-    await tx.orderEvent.create({ data: { orderId: order.id, message: 'Pago anulado.', isPublic: false, authorId: req.user.id } });
+    await tx.orderEvent.create({ data: { orderId: order.id, message: 'Payment voided.', isPublic: false, authorId: req.user.id } });
     await recalcOrder(tx, order.id, req.user.id);
   });
   res.json({ order: adminOrderView(await loadOrder(order.code)) });
@@ -199,6 +198,6 @@ adminOrdersRouter.post('/:code/payments/:paymentId/void', async (req, res) => {
 adminOrdersRouter.get('/:code/payments/:paymentId/receipt', async (req, res) => {
   const order = await loadOrder(req.params.code);
   const payment = order.payments.find((p) => p.id === req.params.paymentId);
-  if (!payment?.receiptPublicId) throw notFound('Comprobante');
+  if (!payment?.receiptPublicId) throw notFound('Receipt');
   res.json({ url: signedPrivateUrl(payment.receiptPublicId, payment.receiptFormat ?? 'jpg') });
 });

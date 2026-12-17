@@ -16,7 +16,7 @@ export const validate = (schemas) => (req, _res, next) => {
         const path = issue.path.join('.') || key;
         fields[path] ??= issue.message;
       }
-      throw new HttpError(400, 'Revisa los datos enviados', { fields });
+      throw new HttpError(400, 'Please check the information you entered', { fields });
     }
     // En Express 5 req.query es un getter: se redefine para exponer el valor parseado.
     Object.defineProperty(req, key, { value: result.data, writable: true, configurable: true, enumerable: true });

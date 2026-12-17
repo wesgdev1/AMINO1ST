@@ -1,62 +1,63 @@
 ---
 import ShopLayout from '../../layouts/ShopLayout.astro';
-import { departments } from '../../data/colombia';
+import { usStates } from '../../data/us-states';
 ---
 
-<ShopLayout title="Mi cuenta" description="Tus pedidos y datos.">
+<ShopLayout title="My account" description="Your orders and details.">
   <div data-account class="invisible">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p class="text-sm font-semibold tracking-[0.14em] text-primary uppercase">Mi cuenta</p>
-        <h1 class="mt-2 text-4xl font-extrabold tracking-display sm:text-5xl">Hola, <span data-first-name></span></h1>
+        <p class="text-sm font-semibold tracking-[0.14em] text-primary uppercase">My account</p>
+        <h1 class="mt-2 text-4xl font-extrabold tracking-display sm:text-5xl">Hi, <span data-first-name></span></h1>
       </div>
       <div class="flex gap-2">
-        <a href="/pedido" class="btn btn-dark btn-sm">Nuevo pedido</a>
-        <button type="button" data-logout class="btn btn-outline btn-sm">Cerrar sesión</button>
+        <a href="/order" class="btn btn-dark btn-sm">New order</a>
+        <button type="button" data-logout class="btn btn-outline btn-sm">Sign out</button>
       </div>
     </div>
 
     <div class="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
       <section>
-        <h2 class="text-xl font-bold">Mis pedidos</h2>
+        <h2 class="text-xl font-bold">My orders</h2>
         <div data-orders class="mt-4 grid gap-4"></div>
+        <div data-pager></div>
       </section>
 
       <div class="grid gap-6">
         <form data-profile class="panel grid gap-4" novalidate>
-          <h2 class="text-xl font-bold">Mis datos</h2>
+          <h2 class="text-xl font-bold">My details</h2>
           <div>
-            <label class="field-label" for="fullName">Nombre completo</label>
+            <label class="field-label" for="fullName">Full name</label>
             <input class="field" id="fullName" name="fullName" maxlength="120" required />
           </div>
           <div class="grid gap-4 sm:grid-cols-2">
-            <div><span class="field-label">Celular</span><p data-phone class="field flex items-center bg-bg text-muted"></p></div>
-            <div><span class="field-label">Correo</span><p data-email class="field flex items-center truncate bg-bg text-muted"></p></div>
+            <div><span class="field-label">Phone</span><p data-phone class="field flex items-center bg-bg text-muted"></p></div>
+            <div><span class="field-label">Email</span><p data-email class="field flex items-center truncate bg-bg text-muted"></p></div>
           </div>
           <div class="grid gap-4 sm:grid-cols-2">
-            <div><label class="field-label" for="documentId">Cédula / NIT</label><input class="field" id="documentId" name="documentId" maxlength="30" /></div>
-            <div><label class="field-label" for="institution">Institución</label><input class="field" id="institution" name="institution" maxlength="160" /></div>
+            <div><label class="field-label" for="documentId">Tax ID / EIN</label><input class="field" id="documentId" name="documentId" maxlength="30" /></div>
+            <div><label class="field-label" for="institution">Institution</label><input class="field" id="institution" name="institution" maxlength="160" /></div>
           </div>
           <div class="grid gap-4 sm:grid-cols-2">
             <div>
-              <label class="field-label" for="department">Departamento</label>
+              <label class="field-label" for="department">State</label>
               <select class="field" id="department" name="department">
-                <option value="">Selecciona…</option>
-                {departments.map((d) => <option value={d}>{d}</option>)}
+                <option value="">Select…</option>
+                {usStates.map((d) => <option value={d}>{d}</option>)}
               </select>
             </div>
-            <div><label class="field-label" for="city">Ciudad</label><input class="field" id="city" name="city" maxlength="80" /></div>
+            <div><label class="field-label" for="city">City</label><input class="field" id="city" name="city" maxlength="80" /></div>
           </div>
-          <div><label class="field-label" for="address">Dirección de entrega</label><input class="field" id="address" name="address" maxlength="240" /></div>
-          <button class="btn btn-outline" type="submit">Guardar datos</button>
-          <p class="text-[13px] text-muted">Para cambiar celular o correo escríbenos por WhatsApp.</p>
+          <div><label class="field-label" for="address">Shipping address</label><input class="field" id="address" name="address" maxlength="240" /></div>
+          <button class="btn btn-outline" type="submit">Save details</button>
+          <p class="text-[13px] text-muted">To change your phone number or email, message us on WhatsApp.</p>
         </form>
 
         <form data-password class="panel grid gap-4" novalidate>
-          <h2 class="text-xl font-bold">Contraseña</h2>
-          <div><label class="field-label" for="currentPassword">Actual</label><input class="field" id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" /></div>
-          <div><label class="field-label" for="newPassword">Nueva (mín. 8)</label><input class="field" id="newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="8" /></div>
-          <button class="btn btn-outline" type="submit">Cambiar contraseña</button>
+          <h2 class="text-xl font-bold">Password</h2>
+          <div><label class="field-label" for="currentPassword">Current</label><input class="field" id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" /></div>
+          <div><label class="field-label" for="newPassword">New (min. 8)</label><input class="field" id="newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="8" /></div>
+          <button class="btn btn-outline" type="submit">Change password</button>
         </form>
       </div>
     </div>
@@ -64,17 +65,19 @@ import { departments } from '../../data/colombia';
 </ShopLayout>
 
 <script>
-  import { api, ApiError, cop, esc, fmtDate, statusBadge, type OrderStatus } from '../../lib/api';
+  import { api, ApiError, usd, esc, fmtDate, statusBadge, type OrderStatus } from '../../lib/api';
   import { logoutAccount, requireAccount, showFieldErrors, type Account } from '../../lib/account';
   import { toast } from '../../lib/admin';
+  import { renderPager } from '../../lib/pager';
+  import type { Page } from '../../lib/api';
 
   type MyOrder = {
     code: string;
     status: OrderStatus;
     statusLabel: string;
     createdAt: string;
-    totalCop: number | null;
-    paidCop: number;
+    totalCents: number | null;
+    paidCents: number;
     trackingNumber: string | null;
     items: { productName: string; productAmount: string; quantity: number }[];
   };
@@ -95,21 +98,21 @@ import { departments } from '../../data/colombia';
     root.querySelector('[data-orders]')!.innerHTML = orders.length
       ? orders
           .map(
-            (o) => `<a href="/seguimiento?codigo=${esc(o.code)}" class="panel block transition-shadow hover:shadow-soft">
+            (o) => `<a href="/track?code=${esc(o.code)}" class="panel block transition-shadow hover:shadow-soft">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <p class="font-mono text-xl font-bold tracking-wider">${esc(o.code)}</p>
               ${statusBadge(o.status, o.statusLabel)}
             </div>
             <p class="mt-2 text-[15px] text-muted">${o.items.map((i) => `${esc(i.productName)} ${esc(i.productAmount)} × ${i.quantity}`).join(' · ')}</p>
             <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span class="text-muted">${fmtDate(o.createdAt)}${o.trackingNumber ? ` · Guía ${esc(o.trackingNumber)}` : ''}</span>
-              <span class="text-base font-bold">${cop(o.totalCop, 'Por cotizar')}</span>
+              <span class="text-muted">${fmtDate(o.createdAt)}${o.trackingNumber ? ` · Tracking ${esc(o.trackingNumber)}` : ''}</span>
+              <span class="text-base font-bold">${usd(o.totalCents, 'To be quoted')}</span>
             </div>
           </a>`,
           )
           .join('')
-      : `<div class="panel text-center"><p class="font-semibold">Aún no tienes pedidos</p>
-         <a href="/#catalogo" class="btn btn-dark btn-sm mt-4">Ver catálogo</a></div>`;
+      : `<div class="panel text-center"><p class="font-semibold">You have no orders yet</p>
+         <a href="/products" class="btn btn-dark btn-sm mt-4">View catalog</a></div>`;
   };
 
   root.querySelector('[data-logout]')!.addEventListener('click', logoutAccount);
@@ -122,7 +125,7 @@ import { departments } from '../../data/colombia';
       const { customer } = await api<{ customer: Account }>('/account/me', { method: 'PATCH', json: body });
       fillProfile(customer);
       showFieldErrors(profileForm, {});
-      toast('Datos guardados');
+      toast('Details saved');
     } catch (err) {
       showFieldErrors(profileForm, (err as ApiError).fields);
       toast((err as ApiError).message, 'error');
@@ -135,7 +138,7 @@ import { departments } from '../../data/colombia';
       await api('/account/password', { method: 'POST', json: Object.fromEntries(new FormData(passwordForm)) });
       passwordForm.reset();
       showFieldErrors(passwordForm, {});
-      toast('Contraseña actualizada');
+      toast('Password updated');
     } catch (err) {
       showFieldErrors(passwordForm, (err as ApiError).fields);
       toast((err as ApiError).message, 'error');
@@ -145,7 +148,12 @@ import { departments } from '../../data/colombia';
   const account = await requireAccount();
   fillProfile(account);
   root.classList.remove('invisible');
-  api<{ orders: MyOrder[] }>('/account/orders')
-    .then((r) => renderOrders(r.orders))
-    .catch((e: ApiError) => toast(e.message, 'error'));
+  const loadOrders = (page = 1) =>
+    api<{ orders: MyOrder[] } & Page>(`/account/orders?page=${page}`)
+      .then((r) => {
+        renderOrders(r.orders);
+        renderPager(root.querySelector<HTMLElement>('[data-pager]')!, r, loadOrders, ['order', 'orders']);
+      })
+      .catch((e: ApiError) => toast(e.message, 'error'));
+  loadOrders();
 </script>

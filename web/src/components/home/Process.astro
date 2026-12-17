@@ -1,12 +1,12 @@
 ---
 import { Picture } from 'astro:assets';
 import { process } from '../../data/content';
-import { productBySlug } from '../../data/catalog';
+import { showcaseBySlug as productBySlug } from '../../data/showcase';
 
 const featured = productBySlug('nad');
 ---
 
-<section id="proceso" class="scroll-mt-28 bg-bg py-24 sm:py-32" aria-labelledby="process-title">
+<section id="process" class="scroll-mt-28 bg-bg py-24 sm:py-32" aria-labelledby="process-title">
   <div class="mx-auto grid max-w-[1240px] gap-14 px-6 sm:px-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
     <div>
       <h2
@@ -14,10 +14,10 @@ const featured = productBySlug('nad');
         class="text-5xl font-extrabold leading-[1] tracking-display text-brand-black sm:text-7xl"
         data-reveal
       >
-        Seis pasos.<br /><span class="font-light text-primary italic">Cada pedido.</span>
+        Six steps.<br /><span class="font-light text-primary italic">Every order.</span>
       </h2>
       <p class="mt-7 max-w-xl text-lg leading-relaxed text-muted sm:text-xl" data-reveal>
-        Un proceso claro, pensado para laboratorios e instituciones que necesitan trazabilidad y respuesta formal.
+        A clear process designed for labs and institutions that need traceability and a formal response.
       </p>
 
       <ol class="mt-12 grid gap-3 sm:grid-cols-2">
@@ -43,14 +43,14 @@ const featured = productBySlug('nad');
             formats={['avif', 'webp']}
             widths={[480, 720, 960]}
             sizes="(min-width: 1024px) 480px, 90vw"
-            alt={`Empaque AminoFirst ${featured.name} ${featured.amount} con su vial`}
+            alt={`AminoFirst ${featured.name} ${featured.amount} packaging with its vial`}
             class="aspect-[4/3.6] w-full object-contain p-8 mix-blend-multiply"
             loading="lazy"
           />
         </div>
         <figcaption class="mt-5 flex items-center gap-3 rounded-2xl bg-surface px-6 py-5 text-[17px] font-medium text-navy">
           <span class="size-2.5 rounded-full bg-primary"></span>
-          Documentación disponible por lote
+          Documentation available per lot
         </figcaption>
       </figure>
     </div>

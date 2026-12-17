@@ -16,21 +16,21 @@ const loginLimiter = rateLimit({
   skipSuccessfulRequests: true,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
-  message: { error: 'Demasiados intentos fallidos, espera 15 minutos' },
+  message: { error: 'Too many failed attempts, please wait 15 minutes' },
 });
 
 const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email('Correo inválido'),
-  password: z.string().min(1, 'Escribe tu contraseña').max(200),
+  email: z.string().trim().toLowerCase().email('Invalid email'),
+  password: z.string().min(1, 'Enter your password').max(200),
 });
 
 // Hash ficticio para que el tiempo de respuesta no revele si el correo existe.
-const DUMMY_HASH = bcrypt.hashSync('dummy-password-aminoone', 10);
+const DUMMY_HASH = bcrypt.hashSync('dummy-password-amino1st', 10);
 
 authRouter.post('/login', loginLimiter, validate({ body: loginSchema }), async (req, res) => {
   const user = await prisma.user.findUnique({ where: { email: req.body.email }, omit: { passwordHash: false } });
   const ok = await bcrypt.compare(req.body.password, user?.passwordHash ?? DUMMY_HASH);
-  if (!user || !ok || !user.active) throw new HttpError(401, 'Correo o contraseña incorrectos');
+  if (!user || !ok || !user.active) throw new HttpError(401, 'Incorrect email or password');
 
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   const token = signSession(user);
@@ -50,12 +50,17 @@ authRouter.get('/me', requireAuth, (req, res) => {
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(1),
-  newPassword: z.string().min(10, 'Mínimo 10 caracteres').max(200),
+  newPassword: z.string().min(10, 'At least 10 characters').max(200),
 });
 
 authRouter.post('/password', requireAuth, validate({ body: passwordSchema }), async (req, res) => {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user.id }, omit: { passwordHash: false } });
-  if (!(await bcrypt.compare(req.body.currentPassword, user.passwordHash))) throw new HttpError(400, 'La contraseña actual no es correcta');
-  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(req.body.newPassword, 12) } });
+  if (!(await bcrypt.compare(req.body.currentPassword, user.passwordHash))) throw new HttpError(400, 'Your current password is incorrect');
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash: await bcrypt.hash(req.body.newPassword, 12), passwordChangedAt: new Date() },
+  });
+  // Cierra las demás sesiones y mantiene abierta la actual con un token nuevo.
+  res.cookie(config.jwt.cookieName, signSession(user), sessionCookieOptions);
   res.status(204).end();
 });

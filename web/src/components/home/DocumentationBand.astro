@@ -1,6 +1,6 @@
 ---
 import FloatingVials, { type FloatingVial } from '../ui/FloatingVials.astro';
-import { productBySlug } from '../../data/catalog';
+import { showcaseBySlug as productBySlug } from '../../data/showcase';
 
 const v = (slug: string) => productBySlug(slug).vial;
 const vials: FloatingVial[] = [
@@ -16,31 +16,31 @@ const vials: FloatingVial[] = [
 ---
 
 <section
-  id="documentacion"
+  id="documentation"
   class="relative isolate scroll-mt-28 overflow-hidden bg-[linear-gradient(180deg,#eef4ff,#e8f1ff)] py-28 sm:py-40"
   aria-labelledby="doc-title"
 >
   <FloatingVials items={vials} maxWidth={180} class="-z-10 max-sm:opacity-60" />
 
   <div class="mx-auto max-w-3xl px-6 text-center">
-    <p class="text-[13px] font-semibold tracking-[0.2em] text-muted uppercase" data-reveal>Transparencia antes del pedido</p>
+    <p class="text-[13px] font-semibold tracking-[0.2em] text-muted uppercase" data-reveal>Transparency before you order</p>
     <h2
       id="doc-title"
       class="mt-5 text-5xl font-extrabold leading-[1.02] tracking-display text-brand-black sm:text-7xl"
       data-reveal
     >
-      Un catálogo construido sobre <span class="font-light text-primary italic">documentación.</span>
+      A catalog built on <span class="font-light text-primary italic">documentation.</span>
     </h2>
     <div class="mx-auto mt-12 max-w-2xl rounded-[32px] border border-white bg-surface/85 p-8 shadow-card backdrop-blur-md sm:p-10" data-reveal>
       <p class="text-lg leading-relaxed text-brand-black/80">
-        Cada compuesto cuenta con su ficha de presentación y la documentación disponible de su lote, para que tu
-        laboratorio pueda revisarla antes de solicitar el pedido.
+        Every compound has its own data sheet and the available documentation for its lot, so your lab can review it
+        before placing an order.
       </p>
       <a
-        href="#catalogo"
+        href="#catalog"
         class="mt-7 inline-flex h-14 items-center rounded-full bg-brand-black px-8 text-base font-semibold text-white shadow-button transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-navy"
       >
-        Ver compuestos
+        View compounds
       </a>
     </div>
   </div>

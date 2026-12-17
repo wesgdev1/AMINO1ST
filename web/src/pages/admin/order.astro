@@ -2,13 +2,13 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 ---
 
-<AdminLayout title="Pedido" section="pedidos">
-  <a href="/admin/pedidos" class="text-sm font-semibold text-primary hover:underline">← Pedidos</a>
+<AdminLayout title="Order" section="orders">
+  <a href="/admin/orders" class="text-sm font-semibold text-primary hover:underline">← Orders</a>
   <div data-order class="mt-4"><div class="panel h-40 animate-pulse"></div></div>
 </AdminLayout>
 
 <script>
-  import { api, cop, esc, fmtDate, statusBadge, type OrderStatus } from '../../lib/api';
+  import { api, centsInput, esc, fmtDate, paymentMethods, statusBadge, statusLabels, toCents, usd, type OrderStatus } from '../../lib/api';
   import { errorMessage, qs, requireSession, toast } from '../../lib/admin';
 
   interface AdminOrder {
@@ -17,11 +17,11 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     status: OrderStatus;
     statusLabel: string;
     nextStatuses: { value: OrderStatus; label: string }[];
-    subtotalCop: number | null;
-    shippingCop: number;
-    totalCop: number | null;
-    paidCop: number;
-    balanceCop: number | null;
+    subtotalCents: number | null;
+    shippingCents: number;
+    totalCents: number | null;
+    paidCents: number;
+    balanceCents: number | null;
     shipName: string;
     shipPhone: string;
     shipCity: string;
@@ -35,13 +35,13 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     whatsappUrl: string;
     customerWhatsappUrl: string;
     customer: { id: string; fullName: string; email: string | null; documentId: string | null; institution: string | null };
-    items: { id: string; productName: string; productAmount: string; quantity: number; unitPriceCop: number | null }[];
+    items: { id: string; productName: string; productAmount: string; quantity: number; unitPriceCents: number | null }[];
     events: { id: string; status: OrderStatus | null; message: string; isPublic: boolean; createdAt: string; author: { name: string } | null }[];
-    payments: { id: string; amountCop: number; method: string; status: string; reference: string | null; note: string | null; hasReceipt: boolean; createdAt: string; registeredBy: { name: string } | null }[];
+    payments: { id: string; amountCents: number; method: string; status: string; reference: string | null; note: string | null; hasReceipt: boolean; createdAt: string; registeredBy: { name: string } | null }[];
   }
 
   const root = document.querySelector<HTMLElement>('[data-order]')!;
-  const code = qs('codigo') ?? '';
+  const code = qs('code') ?? '';
   let order: AdminOrder;
 
   const locked = () => ['ENTREGADO', 'CANCELADO'].includes(order.status);
@@ -53,22 +53,22 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     <div class="flex flex-wrap items-center gap-4">
       <h2 class="font-mono text-3xl font-bold tracking-wider">${esc(o.code)}</h2>
       ${statusBadge(o.status, o.statusLabel)}
-      <span class="text-sm text-muted">Creado ${fmtDate(o.createdAt)}</span>
+      <span class="text-sm text-muted">Created ${fmtDate(o.createdAt)}</span>
     </div>
 
     <div class="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
       <div class="grid content-start gap-6">
 
-        <!-- Productos y precios -->
+        <!-- Products and prices -->
         <form class="panel" data-prices>
           <div class="flex items-center justify-between gap-4">
-            <h3 class="text-lg font-bold">Productos y precios</h3>
-            ${locked() ? '' : '<button class="btn btn-dark btn-sm" type="submit">Guardar precios</button>'}
+            <h3 class="text-lg font-bold">Products and prices</h3>
+            ${locked() ? '' : '<button class="btn btn-dark btn-sm" type="submit">Save prices</button>'}
           </div>
           <div class="mt-4 overflow-x-auto">
           <table class="w-full min-w-[520px] text-left text-[15px]">
             <thead class="text-xs font-semibold tracking-wider text-muted uppercase"><tr>
-              <th class="py-2">Producto</th><th class="py-2 text-center">Cant.</th><th class="py-2">Precio unitario (COP)</th><th class="py-2 text-right">Subtotal</th>
+              <th class="py-2">Product</th><th class="py-2 text-center">Qty</th><th class="py-2">Unit price (USD)</th><th class="py-2 text-right">Subtotal</th>
             </tr></thead>
             <tbody class="divide-y divide-line">
               ${o.items
@@ -76,8 +76,8 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
                   (i) => `<tr>
                   <td class="py-3 pr-3"><strong>${esc(i.productName)}</strong> <span class="text-muted">${esc(i.productAmount)}</span></td>
                   <td class="py-3 text-center tabular-nums">${i.quantity}</td>
-                  <td class="py-3 pr-3"><input class="field h-10 w-40" type="number" min="0" step="1000" name="price-${esc(i.id)}" value="${i.unitPriceCop ?? ''}" placeholder="Sin precio" ${locked() ? 'disabled' : ''} /></td>
-                  <td class="py-3 text-right font-semibold tabular-nums">${i.unitPriceCop == null ? '—' : cop(i.unitPriceCop * i.quantity)}</td>
+                  <td class="py-3 pr-3"><input class="field h-10 w-40" type="number" min="0" step="0.01" name="price-${esc(i.id)}" value="${centsInput(i.unitPriceCents)}" placeholder="No price" ${locked() ? 'disabled' : ''} /></td>
+                  <td class="py-3 text-right font-semibold tabular-nums">${i.unitPriceCents == null ? '—' : usd(i.unitPriceCents * i.quantity)}</td>
                 </tr>`,
                 )
                 .join('')}
@@ -85,19 +85,19 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           </table>
           </div>
           <div class="mt-4 grid gap-2 border-t border-line pt-4 text-[15px] sm:ml-auto sm:max-w-sm">
-            <div class="flex justify-between"><span class="text-muted">Subtotal</span><span class="font-semibold">${cop(o.subtotalCop)}</span></div>
-            <label class="flex items-center justify-between gap-3"><span class="text-muted">Envío</span>
-              <input class="field h-10 w-40 text-right" type="number" min="0" step="1000" name="shippingCop" value="${o.shippingCop}" ${locked() ? 'disabled' : ''} /></label>
-            <div class="flex justify-between text-lg font-bold"><span>Total</span><span>${cop(o.totalCop)}</span></div>
-            <div class="flex justify-between text-emerald-700"><span>Pagado</span><span>${cop(o.paidCop, '$0')}</span></div>
-            <div class="flex justify-between font-semibold"><span>Saldo</span><span>${cop(o.balanceCop)}</span></div>
+            <div class="flex justify-between"><span class="text-muted">Subtotal</span><span class="font-semibold">${usd(o.subtotalCents)}</span></div>
+            <label class="flex items-center justify-between gap-3"><span class="text-muted">Shipping</span>
+              <input class="field h-10 w-40 text-right" type="number" min="0" step="0.01" name="shippingCents" value="${centsInput(o.shippingCents)}" ${locked() ? 'disabled' : ''} /></label>
+            <div class="flex justify-between text-lg font-bold"><span>Total</span><span>${usd(o.totalCents)}</span></div>
+            <div class="flex justify-between text-emerald-700"><span>Paid</span><span>${usd(o.paidCents, '$0.00')}</span></div>
+            <div class="flex justify-between font-semibold"><span>Balance</span><span>${usd(o.balanceCents)}</span></div>
           </div>
         </form>
 
-        <!-- Pagos -->
+        <!-- Payments -->
         <section class="panel">
-          <h3 class="text-lg font-bold">Pagos</h3>
-          <p class="mt-1 text-sm text-muted">Registra el pago cuando el cliente envíe el comprobante por WhatsApp. Al cubrir el total, el pedido pasa a "Pagado".</p>
+          <h3 class="text-lg font-bold">Payments</h3>
+          <p class="mt-1 text-sm text-muted">Record the payment when the customer sends the receipt on WhatsApp. Once the total is covered, the order moves to "Paid".</p>
           <ul class="mt-4 divide-y divide-line">
             ${
               o.payments.length
@@ -105,42 +105,42 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
                     .map(
                       (p) => `<li class="flex flex-wrap items-center justify-between gap-3 py-3 ${p.status === 'ANULADO' ? 'opacity-50 line-through' : ''}">
                   <div>
-                    <p class="font-semibold">${cop(p.amountCop)} · ${esc(p.method.toLowerCase())}${p.reference ? ` · Ref. ${esc(p.reference)}` : ''}</p>
+                    <p class="font-semibold">${usd(p.amountCents)} · ${esc(paymentMethods[p.method] ?? p.method)}${p.reference ? ` · Ref. ${esc(p.reference)}` : ''}</p>
                     <p class="text-sm text-muted">${fmtDate(p.createdAt)}${p.registeredBy ? ` · ${esc(p.registeredBy.name)}` : ''}${p.note ? ` · ${esc(p.note)}` : ''}</p>
                   </div>
                   <div class="flex gap-2">
-                    ${p.hasReceipt ? `<button type="button" class="btn btn-outline btn-sm" data-receipt="${esc(p.id)}">Ver comprobante</button>` : ''}
-                    ${p.status === 'CONFIRMADO' ? `<button type="button" class="btn btn-outline btn-sm" data-void="${esc(p.id)}">Anular</button>` : ''}
+                    ${p.hasReceipt ? `<button type="button" class="btn btn-outline btn-sm" data-receipt="${esc(p.id)}">View receipt</button>` : ''}
+                    ${p.status === 'CONFIRMADO' ? `<button type="button" class="btn btn-outline btn-sm" data-void="${esc(p.id)}">Void</button>` : ''}
                   </div>
                 </li>`,
                     )
                     .join('')
-                : '<li class="py-3 text-muted">Sin pagos registrados.</li>'
+                : '<li class="py-3 text-muted">No payments recorded.</li>'
             }
           </ul>
           ${
             o.status === 'CANCELADO'
               ? ''
               : `<form data-payment class="mt-4 grid gap-3 rounded-2xl bg-bg p-4 sm:grid-cols-2">
-            <div><label class="field-label">Monto (COP)</label><input class="field" name="amountCop" type="number" min="1" step="1" required value="${o.balanceCop || ''}" /></div>
-            <div><label class="field-label">Método</label><select class="field" name="method">
-              <option value="TRANSFERENCIA">Transferencia</option><option value="NEQUI">Nequi</option><option value="DAVIPLATA">Daviplata</option><option value="EFECTIVO">Efectivo</option><option value="OTRO">Otro</option>
+            <div><label class="field-label">Amount (USD)</label><input class="field" name="amount" type="number" min="0.01" step="0.01" required value="${o.balanceCents ? centsInput(o.balanceCents) : ''}" /></div>
+            <div><label class="field-label">Method</label><select class="field" name="method">
+              ${Object.entries(paymentMethods).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}
             </select></div>
-            <div><label class="field-label">Referencia</label><input class="field" name="reference" maxlength="120" /></div>
-            <div><label class="field-label">Comprobante (imagen)</label><input class="field pt-2.5 text-sm" name="receipt" type="file" accept="image/*" /></div>
-            <div class="sm:col-span-2"><label class="field-label">Nota</label><input class="field" name="note" maxlength="500" /></div>
-            <button class="btn btn-primary sm:col-span-2" type="submit">Registrar pago</button>
+            <div><label class="field-label">Reference</label><input class="field" name="reference" maxlength="120" /></div>
+            <div><label class="field-label">Receipt (image)</label><input class="field pt-2.5 text-sm" name="receipt" type="file" accept="image/*" /></div>
+            <div class="sm:col-span-2"><label class="field-label">Note</label><input class="field" name="note" maxlength="500" /></div>
+            <button class="btn btn-primary sm:col-span-2" type="submit">Record payment</button>
           </form>`
           }
         </section>
 
-        <!-- Historial -->
+        <!-- History -->
         <section class="panel">
-          <h3 class="text-lg font-bold">Historial</h3>
+          <h3 class="text-lg font-bold">History</h3>
           <form data-note class="mt-4 flex flex-wrap gap-3">
-            <input class="field min-w-60 flex-1" name="message" placeholder="Agregar nota al historial…" maxlength="1000" required />
-            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="isPublic" class="size-4 accent-primary" /> Visible al cliente</label>
-            <button class="btn btn-dark" type="submit">Agregar</button>
+            <input class="field min-w-60 flex-1" name="message" placeholder="Add a note to the history…" maxlength="1000" required />
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="isPublic" class="size-4 accent-primary" /> Visible to customer</label>
+            <button class="btn btn-dark" type="submit">Add</button>
           </form>
           <ol class="mt-6 grid gap-5 border-l-2 border-line pl-5">
             ${o.events
@@ -149,7 +149,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
               .map(
                 (e) => `<li class="relative">
                 <span class="absolute -left-[27px] top-1.5 size-3 rounded-full border-2 border-surface ${e.isPublic ? 'bg-primary' : 'bg-muted'}"></span>
-                <p class="text-[13px] text-muted">${fmtDate(e.createdAt)}${e.status ? ` · <strong class="text-brand-black">${esc(e.status.replace('_', ' ').toLowerCase())}</strong>` : ''}${e.author ? ` · ${esc(e.author.name)}` : ''} · ${e.isPublic ? 'público' : 'interno'}</p>
+                <p class="text-[13px] text-muted">${fmtDate(e.createdAt)}${e.status ? ` · <strong class="text-brand-black">${esc(statusLabels[e.status])}</strong>` : ''}${e.author ? ` · ${esc(e.author.name)}` : ''} · ${e.isPublic ? 'public' : 'internal'}</p>
                 <p class="mt-0.5">${esc(e.message)}</p>
               </li>`,
               )
@@ -159,45 +159,45 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       </div>
 
       <aside class="grid content-start gap-6">
-        <!-- Estado -->
+        <!-- Status -->
         <form class="panel" data-status>
-          <h3 class="text-lg font-bold">Cambiar estado</h3>
+          <h3 class="text-lg font-bold">Change status</h3>
           ${
             o.nextStatuses.length
               ? `<select class="field mt-4" name="status">${o.nextStatuses.map((s) => `<option value="${s.value}">${esc(s.label)}</option>`).join('')}</select>
-            <textarea class="field mt-3" name="message" rows="2" maxlength="500" placeholder="Mensaje para el cliente (opcional)"></textarea>
-            <label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" name="isPublic" checked class="size-4 accent-primary" /> Visible al cliente</label>
-            <button class="btn btn-dark mt-4 w-full" type="submit">Actualizar estado</button>`
-              : '<p class="mt-2 text-muted">Pedido finalizado.</p>'
+            <textarea class="field mt-3" name="message" rows="2" maxlength="500" placeholder="Message to the customer (optional)"></textarea>
+            <label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" name="isPublic" checked class="size-4 accent-primary" /> Visible to customer</label>
+            <button class="btn btn-dark mt-4 w-full" type="submit">Update status</button>`
+              : '<p class="mt-2 text-muted">Order closed.</p>'
           }
         </form>
 
-        <!-- Cliente -->
+        <!-- Customer -->
         <section class="panel">
-          <div class="flex items-center justify-between"><h3 class="text-lg font-bold">Cliente</h3>
-            <a class="text-sm font-semibold text-primary hover:underline" href="/admin/cliente?id=${esc(o.customer.id)}">Ver ficha</a></div>
+          <div class="flex items-center justify-between"><h3 class="text-lg font-bold">Customer</h3>
+            <a class="text-sm font-semibold text-primary hover:underline" href="/admin/customer?id=${esc(o.customer.id)}">View profile</a></div>
           <dl class="mt-4 grid gap-2 text-[15px]">
-            <div><dt class="text-xs text-muted">Nombre</dt><dd class="font-semibold">${esc(o.shipName)}</dd></div>
-            <div><dt class="text-xs text-muted">Celular</dt><dd>+${esc(o.shipPhone)}</dd></div>
-            ${o.customer.email ? `<div><dt class="text-xs text-muted">Correo</dt><dd>${esc(o.customer.email)}</dd></div>` : ''}
-            ${o.customer.documentId ? `<div><dt class="text-xs text-muted">Documento</dt><dd>${esc(o.customer.documentId)}</dd></div>` : ''}
-            ${o.customer.institution ? `<div><dt class="text-xs text-muted">Institución</dt><dd>${esc(o.customer.institution)}</dd></div>` : ''}
-            <div><dt class="text-xs text-muted">Envío</dt><dd>${esc(o.shipAddress)}<br/>${esc(o.shipCity)}, ${esc(o.shipDepartment)}</dd></div>
-            ${o.customerNotes ? `<div><dt class="text-xs text-muted">Notas del cliente</dt><dd class="whitespace-pre-line">${esc(o.customerNotes)}</dd></div>` : ''}
+            <div><dt class="text-xs text-muted">Name</dt><dd class="font-semibold">${esc(o.shipName)}</dd></div>
+            <div><dt class="text-xs text-muted">Phone</dt><dd>+${esc(o.shipPhone)}</dd></div>
+            ${o.customer.email ? `<div><dt class="text-xs text-muted">Email</dt><dd>${esc(o.customer.email)}</dd></div>` : ''}
+            ${o.customer.documentId ? `<div><dt class="text-xs text-muted">Tax ID</dt><dd>${esc(o.customer.documentId)}</dd></div>` : ''}
+            ${o.customer.institution ? `<div><dt class="text-xs text-muted">Institution</dt><dd>${esc(o.customer.institution)}</dd></div>` : ''}
+            <div><dt class="text-xs text-muted">Shipping</dt><dd>${esc(o.shipAddress)}<br/>${esc(o.shipCity)}, ${esc(o.shipDepartment)}</dd></div>
+            ${o.customerNotes ? `<div><dt class="text-xs text-muted">Customer notes</dt><dd class="whitespace-pre-line">${esc(o.customerNotes)}</dd></div>` : ''}
           </dl>
-          <a href="${esc(o.customerWhatsappUrl)}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm mt-4 w-full">Escribir por WhatsApp</a>
+          <a href="${esc(o.customerWhatsappUrl)}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm mt-4 w-full">Message on WhatsApp</a>
         </section>
 
-        <!-- Envío -->
+        <!-- Shipping -->
         <form class="panel" data-shipping>
-          <h3 class="text-lg font-bold">Envío e interno</h3>
-          <label class="field-label mt-4">Transportadora</label>
-          <input class="field" name="carrier" maxlength="80" value="${esc(o.carrier ?? '')}" placeholder="Servientrega, Interrapidísimo…" />
-          <label class="field-label mt-3">Número de guía</label>
+          <h3 class="text-lg font-bold">Shipping and internal</h3>
+          <label class="field-label mt-4">Carrier</label>
+          <input class="field" name="carrier" maxlength="80" value="${esc(o.carrier ?? '')}" placeholder="USPS, UPS, FedEx…" />
+          <label class="field-label mt-3">Tracking number</label>
           <input class="field" name="trackingNumber" maxlength="80" value="${esc(o.trackingNumber ?? '')}" />
-          <label class="field-label mt-3">Notas internas</label>
+          <label class="field-label mt-3">Internal notes</label>
           <textarea class="field" name="internalNotes" rows="3" maxlength="4000">${esc(o.internalNotes ?? '')}</textarea>
-          <button class="btn btn-outline mt-4 w-full" type="submit">Guardar</button>
+          <button class="btn btn-outline mt-4 w-full" type="submit">Save</button>
         </form>
       </aside>
     </div>`;
@@ -224,25 +224,27 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 
     if (form.matches('[data-prices]')) {
       const items = order.items.map((i) => {
-        const raw = String(data.get(`price-${i.id}`) ?? '').trim();
-        return { id: i.id, unitPriceCop: raw === '' ? null : Math.round(Number(raw)) };
+        return { id: i.id, unitPriceCents: toCents(data.get(`price-${i.id}`)) };
       });
-      run(() => api(path(), { method: 'PATCH', json: { items, shippingCop: Math.round(Number(data.get('shippingCop') || 0)) } }), 'Precios guardados');
+      run(() => api(path(), { method: 'PATCH', json: { items, shippingCents: toCents(data.get('shippingCents')) ?? 0 } }), 'Prices saved');
     } else if (form.matches('[data-status]')) {
       run(
         () => api(`${path()}/status`, { method: 'POST', json: { status: data.get('status'), message: data.get('message') || undefined, isPublic: data.has('isPublic') } }),
-        'Estado actualizado',
+        'Status updated',
       );
     } else if (form.matches('[data-shipping]')) {
       const v = (k: string) => String(data.get(k) ?? '').trim() || null;
-      run(() => api(path(), { method: 'PATCH', json: { carrier: v('carrier'), trackingNumber: v('trackingNumber'), internalNotes: v('internalNotes') } }), 'Datos guardados');
+      run(() => api(path(), { method: 'PATCH', json: { carrier: v('carrier'), trackingNumber: v('trackingNumber'), internalNotes: v('internalNotes') } }), 'Details saved');
     } else if (form.matches('[data-note]')) {
-      run(() => api(`${path()}/events`, { method: 'POST', json: { message: data.get('message'), isPublic: data.has('isPublic') } }), 'Nota agregada');
+      run(() => api(`${path()}/events`, { method: 'POST', json: { message: data.get('message'), isPublic: data.has('isPublic') } }), 'Note added');
     } else if (form.matches('[data-payment]')) {
       const file = data.get('receipt') as File | null;
       if (!file?.size) data.delete('receipt');
       for (const k of ['reference', 'note']) if (!String(data.get(k) ?? '').trim()) data.delete(k);
-      run(() => api(`${path()}/payments`, { method: 'POST', body: data }), 'Pago registrado');
+      // El formulario pide dólares; el API recibe centavos.
+      data.set('amountCents', String(toCents(data.get('amount')) ?? 0));
+      data.delete('amount');
+      run(() => api(`${path()}/payments`, { method: 'POST', body: data }), 'Payment recorded');
     }
   });
 
@@ -264,8 +266,8 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         toast(errorMessage(err), 'error');
       }
     }
-    if (voidId && confirm('¿Anular este pago? El saldo del pedido se recalcula.')) {
-      run(() => api(`${path()}/payments/${voidId}/void`, { method: 'POST' }), 'Pago anulado');
+    if (voidId && confirm('Void this payment? The order balance will be recalculated.')) {
+      run(() => api(`${path()}/payments/${voidId}/void`, { method: 'POST' }), 'Payment voided');
     }
   });
 

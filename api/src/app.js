@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -68,17 +69,23 @@ if (existsSync(staticDir)) {
       },
     }),
   );
-  // Rutas "limpias" de Astro (/productos/nad → /productos/nad/index.html).
+  // Rutas "limpias" de páginas pre-renderadas (/legal → /legal/index.html).
   app.get(/.*/, (req, res, next) => {
     const file = path.join(staticDir, path.normalize(req.path).replace(/^([/\\])+/, ''), 'index.html');
     if (!file.startsWith(staticDir) || !existsSync(file)) return next();
     res.sendFile(file);
   });
+  // Páginas renderadas en el servidor (catálogo y fichas de producto). Consultan este mismo API por HTTP local.
+  if (existsSync(config.ssrEntry)) {
+    process.env.API_INTERNAL_URL ??= `http://127.0.0.1:${config.port}`;
+    const { handler } = await import(pathToFileURL(config.ssrEntry).href);
+    app.use(handler);
+  }
   app.use((req, res, next) => {
     if (req.method !== 'GET') return next();
     const notFound = path.join(staticDir, '404.html');
     if (existsSync(notFound)) return res.status(404).sendFile(notFound);
-    res.status(404).type('text').send('Página no encontrada');
+    res.status(404).type('text').send('Page not found');
   });
 }
 

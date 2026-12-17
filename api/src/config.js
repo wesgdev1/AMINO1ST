@@ -21,15 +21,17 @@ export const config = {
   jwt: {
     secret: required('JWT_SECRET'),
     expiresIn: process.env.JWT_EXPIRES_IN ?? '12h',
-    cookieName: 'ao_session',
+    cookieName: 'a1_session',
   },
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? '',
     apiKey: process.env.CLOUDINARY_API_KEY ?? '',
     apiSecret: process.env.CLOUDINARY_API_SECRET ?? '',
+    // Misma carpeta que AMINOONE (comparten COA e imágenes de producto).
     folder: process.env.CLOUDINARY_FOLDER ?? 'aminoone',
   },
   whatsappNumber: (process.env.WHATSAPP_NUMBER ?? '').replace(/\D/g, ''),
-  /** Carpeta del front compilado que sirve este mismo servidor (si existe). */
-  staticDir: path.resolve(process.env.STATIC_DIR ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist')),
+  /** Front compilado (Astro, adaptador node en modo middleware): estáticos en client/, SSR en server/. */
+  staticDir: path.resolve(process.env.STATIC_DIR ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist/client')),
+  ssrEntry: path.resolve(process.env.SSR_ENTRY ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist/server/entry.mjs')),
 };

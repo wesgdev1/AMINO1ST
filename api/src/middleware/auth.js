@@ -10,7 +10,7 @@ const baseCookie = { httpOnly: true, sameSite: 'lax', secure: config.isProd, pat
 
 export const sessionCookieOptions = { ...baseCookie, maxAge: 12 * 60 * 60 * 1000 };
 export const customerCookieOptions = { ...baseCookie, maxAge: 30 * 24 * 60 * 60 * 1000 };
-export const CUSTOMER_COOKIE = 'ao_customer';
+export const CUSTOMER_COOKIE = 'a1_customer';
 
 export const signSession = (user) =>
   jwt.sign({ sub: user.id, role: user.role, typ: 'staff' }, config.jwt.secret, { expiresIn: config.jwt.expiresIn });
@@ -31,24 +31,30 @@ const verify = (token, typ) => {
 export const requireAuth = async (req, _res, next) => {
   const header = req.get('authorization');
   const token = req.cookies?.[config.jwt.cookieName] ?? (header?.startsWith('Bearer ') ? header.slice(7) : null);
-  if (!token) throw new HttpError(401, 'Inicia sesión para continuar');
+  if (!token) throw new HttpError(401, 'Please sign in to continue');
 
   const payload = verify(token, 'staff');
-  if (!payload) throw new HttpError(401, 'La sesión expiró, inicia sesión de nuevo');
+  if (!payload) throw new HttpError(401, 'Your session expired, please sign in again');
 
   const user = await prisma.user.findUnique({
     where: { id: payload.sub },
-    select: { id: true, email: true, name: true, role: true, active: true },
+    select: { id: true, email: true, name: true, role: true, active: true, passwordChangedAt: true },
   });
-  if (!user?.active) throw new HttpError(401, 'Usuario inactivo o inexistente');
-  req.user = user;
+  if (!user?.active) throw new HttpError(401, 'User is inactive or does not exist');
+  // Token emitido antes del último cambio de contraseña → sesión cerrada en todos los dispositivos.
+  // (iat va en segundos; se resta 1 s para no invalidar el token que se emite junto al cambio.)
+  const { passwordChangedAt, ...rest } = user;
+  if (passwordChangedAt && payload.iat * 1000 < passwordChangedAt.getTime() - 1000) {
+    throw new HttpError(401, 'Your password was changed, please sign in again');
+  }
+  req.user = rest;
   next();
 };
 
 export const requireRole =
   (...roles) =>
   (req, _res, next) => {
-    if (!roles.includes(req.user?.role)) throw new HttpError(403, 'No tienes permisos para esta acción');
+    if (!roles.includes(req.user?.role)) throw new HttpError(403, 'You do not have permission for this action');
     next();
   };
 
@@ -66,6 +72,6 @@ export const optionalCustomer = async (req, _res, next) => {
 /** Exige sesión de cliente. */
 export const requireCustomer = async (req, res, next) => {
   await optionalCustomer(req, res, () => {});
-  if (!req.customer) throw new HttpError(401, 'Inicia sesión en tu cuenta');
+  if (!req.customer) throw new HttpError(401, 'Please sign in to your account');
   next();
 };

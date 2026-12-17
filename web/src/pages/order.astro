@@ -1,96 +1,85 @@
 ---
-import { getImage } from 'astro:assets';
 import ShopLayout from '../layouts/ShopLayout.astro';
-import { products } from '../data/catalog';
-import { departments } from '../data/colombia';
-
-// Miniaturas optimizadas en build; los precios vigentes llegan del API.
-const thumbs = Object.fromEntries(
-  await Promise.all(
-    products.map(async (p) => [
-      p.slug,
-      { name: p.name, amount: p.amount, accent: p.accent, img: (await getImage({ src: p.image, width: 192, format: 'webp' })).src },
-    ]),
-  ),
-);
+import { usStates } from '../data/us-states';
+// Productos, imágenes y precios llegan del API (catálogo en la base de datos).
 ---
 
-<ShopLayout title="Mi pedido" description="Crea tu pedido y págalo por WhatsApp.">
-  <div data-order-page data-thumbs={JSON.stringify(thumbs)}>
-    <!-- ======= Formulario ======= -->
+<ShopLayout title="My order" description="Create your order and pay on WhatsApp.">
+  <div data-order-page>
+    <!-- ======= Form ======= -->
     <section data-step="form">
-      <p class="text-sm font-semibold tracking-[0.14em] text-primary uppercase">Pedido</p>
-      <h1 class="mt-2 text-4xl font-extrabold tracking-display sm:text-5xl">Tu pedido</h1>
+      <p class="text-sm font-semibold tracking-[0.14em] text-primary uppercase">Order</p>
+      <h1 class="mt-2 text-4xl font-extrabold tracking-display sm:text-5xl">Your order</h1>
       <p class="mt-3 max-w-2xl text-[17px] text-muted">
-        Crea el pedido sin pagar: recibirás un código de seguimiento y coordinamos el pago por WhatsApp.
+        Create your order without paying now: you will get a tracking code and we will arrange payment on WhatsApp.
       </p>
       <p data-account-banner class="mt-5 inline-flex flex-wrap items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm ring-1 ring-line">
-        <span data-account-text>¿Tienes cuenta? <a href="/cuenta/ingresar?next=/pedido" class="font-semibold text-primary hover:underline">Ingresa</a> para guardar el pedido en tu historial.</span>
+        <span data-account-text>Have an account? <a href="/account/login?next=/order" class="font-semibold text-primary hover:underline">Sign in</a> to save this order to your history.</span>
       </p>
 
       <div class="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
         <div class="grid gap-6">
           <div class="panel">
             <div class="flex items-center justify-between gap-4">
-              <h2 class="text-xl font-bold">Productos</h2>
-              <a href="/#catalogo" class="text-sm font-semibold text-primary hover:underline">Ver catálogo</a>
+              <h2 class="text-xl font-bold">Products</h2>
+              <a href="/products" class="text-sm font-semibold text-primary hover:underline">View catalog</a>
             </div>
             <ul data-lines class="mt-5 divide-y divide-line"></ul>
             <div data-empty class="hidden py-10 text-center">
-              <p class="text-lg font-semibold">Tu pedido está vacío</p>
-              <p class="mt-1 text-muted">Agrega compuestos desde el catálogo o con los botones de abajo.</p>
+              <p class="text-lg font-semibold">Your order is empty</p>
+              <p class="mt-1 text-muted">Add compounds from the catalog or with the buttons below.</p>
             </div>
             <div data-quick-add class="mt-5 flex flex-wrap gap-2"></div>
           </div>
 
           <form data-form class="panel grid gap-5" novalidate>
-            <h2 class="text-xl font-bold">Datos de contacto y envío</h2>
+            <h2 class="text-xl font-bold">Contact and shipping details</h2>
             <div class="grid gap-5 sm:grid-cols-2">
               <div class="sm:col-span-2">
-                <label class="field-label" for="fullName">Nombre completo o responsable *</label>
+                <label class="field-label" for="fullName">Full name or contact person *</label>
                 <input class="field" id="fullName" name="fullName" autocomplete="name" required maxlength="120" />
               </div>
               <div>
-                <label class="field-label" for="phone">Celular / WhatsApp *</label>
-                <input class="field" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="300 123 4567" required />
+                <label class="field-label" for="phone">Phone / WhatsApp *</label>
+                <input class="field" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(813) 555-0123" required />
               </div>
               <div>
-                <label class="field-label" for="email">Correo</label>
+                <label class="field-label" for="email">Email</label>
                 <input class="field" id="email" name="email" type="email" autocomplete="email" maxlength="160" />
               </div>
               <div>
-                <label class="field-label" for="documentId">Cédula / NIT</label>
+                <label class="field-label" for="documentId">Tax ID / EIN (optional)</label>
                 <input class="field" id="documentId" name="documentId" maxlength="30" />
               </div>
               <div>
-                <label class="field-label" for="institution">Laboratorio / institución</label>
+                <label class="field-label" for="institution">Lab / institution</label>
                 <input class="field" id="institution" name="institution" autocomplete="organization" maxlength="160" />
               </div>
               <div>
-                <label class="field-label" for="department">Departamento *</label>
-                <select class="field" id="department" name="department" required>
-                  <option value="">Selecciona…</option>
-                  {departments.map((d) => <option value={d}>{d}</option>)}
+                <label class="field-label" for="department">State *</label>
+                <select class="field" id="department" name="department" autocomplete="address-level1" required>
+                  <option value="">Select…</option>
+                  {usStates.map((d) => <option value={d}>{d}</option>)}
                 </select>
               </div>
               <div>
-                <label class="field-label" for="city">Ciudad / municipio *</label>
+                <label class="field-label" for="city">City *</label>
                 <input class="field" id="city" name="city" autocomplete="address-level2" required maxlength="80" />
               </div>
               <div class="sm:col-span-2">
-                <label class="field-label" for="address">Dirección de entrega *</label>
-                <input class="field" id="address" name="address" autocomplete="street-address" placeholder="Calle, número, barrio, apto/oficina" required maxlength="240" />
+                <label class="field-label" for="address">Shipping address *</label>
+                <input class="field" id="address" name="address" autocomplete="street-address" placeholder="Street address, apt/suite, ZIP code" required maxlength="240" />
               </div>
               <div class="sm:col-span-2">
-                <label class="field-label" for="notes">Notas del pedido</label>
+                <label class="field-label" for="notes">Order notes</label>
                 <textarea class="field" id="notes" name="notes" maxlength="1000" rows="3"></textarea>
               </div>
             </div>
             <label class="flex items-start gap-3 rounded-2xl bg-ice/60 p-4 text-[14px] leading-relaxed text-brand-black">
               <input type="checkbox" name="acceptTerms" class="mt-1 size-4 shrink-0 accent-primary" />
               <span>
-                Declaro que los productos se destinan exclusivamente a investigación científica <em>in vitro</em> y de
-                laboratorio, no al consumo humano o animal. Acepto el <a href="/aviso-legal" class="font-semibold text-primary underline" target="_blank">aviso legal</a>.
+                I declare that these products are intended exclusively for <em>in vitro</em> and laboratory scientific research,
+                not for human or animal consumption. I accept the <a href="/legal" class="font-semibold text-primary underline" target="_blank">legal notice</a>.
               </span>
             </label>
             <p data-field-error="acceptTerms" class="field-error -mt-3 hidden"></p>
@@ -98,99 +87,110 @@ const thumbs = Object.fromEntries(
         </div>
 
         <aside class="panel lg:sticky lg:top-28">
-          <h2 class="text-xl font-bold">Resumen</h2>
+          <h2 class="text-xl font-bold">Summary</h2>
           <dl class="mt-5 grid gap-3 text-[15px]">
-            <div class="flex justify-between"><dt class="text-muted">Productos</dt><dd data-sum-count class="font-semibold">0</dd></div>
+            <div class="flex justify-between"><dt class="text-muted">Items</dt><dd data-sum-count class="font-semibold">0</dd></div>
             <div class="flex justify-between"><dt class="text-muted">Subtotal</dt><dd data-sum-subtotal class="font-semibold">—</dd></div>
-            <div class="flex justify-between"><dt class="text-muted">Envío</dt><dd class="font-semibold">Se confirma por WhatsApp</dd></div>
+            <div class="flex justify-between"><dt class="text-muted">Shipping</dt><dd class="font-semibold">Confirmed on WhatsApp</dd></div>
           </dl>
           <p data-quote-note class="mt-4 hidden rounded-2xl bg-amber-50 p-3 text-[13px] leading-relaxed text-amber-900">
-            Algunos productos tienen precio a consultar: crearemos el pedido y te enviaremos la cotización por WhatsApp.
+            Some products are priced on request: we will create the order and send you a quote on WhatsApp.
           </p>
           <p data-form-error class="mt-4 hidden rounded-2xl bg-red-50 p-3 text-sm font-medium text-red-700" role="alert"></p>
-          <button type="button" data-submit class="btn btn-dark mt-6 w-full">Crear pedido</button>
-          <p class="mt-4 text-center text-[13px] text-muted">El pago se coordina por WhatsApp después de crear el pedido.</p>
+          <button type="button" data-submit class="btn btn-dark mt-6 w-full">Create order</button>
+          <p class="mt-4 text-center text-[13px] text-muted">Payment is arranged on WhatsApp after the order is created.</p>
         </aside>
       </div>
     </section>
 
-    <!-- ======= Confirmación ======= -->
+    <!-- ======= Confirmation ======= -->
     <section data-step="done" class="mx-auto hidden max-w-2xl text-center">
       <div class="mx-auto grid size-16 place-items-center rounded-full bg-emerald-50 text-3xl text-emerald-600">✓</div>
-      <h1 class="mt-6 text-4xl font-extrabold tracking-display">Pedido creado</h1>
-      <p class="mt-3 text-[17px] text-muted">Guarda tu código para consultar el estado del pedido en cualquier momento.</p>
+      <h1 class="mt-6 text-4xl font-extrabold tracking-display">Order created</h1>
+      <p class="mt-3 text-[17px] text-muted">Save your code to check your order status at any time.</p>
       <div class="panel mt-8">
-        <p class="text-sm font-semibold tracking-[0.14em] text-muted uppercase">Código de seguimiento</p>
+        <p class="text-sm font-semibold tracking-[0.14em] text-muted uppercase">Tracking code</p>
         <p data-done-code class="mt-2 font-mono text-4xl font-bold tracking-wider sm:text-5xl"></p>
-        <button type="button" data-copy class="btn btn-outline btn-sm mt-4">Copiar código</button>
+        <button type="button" data-copy class="btn btn-outline btn-sm mt-4">Copy code</button>
         <dl class="mt-6 grid gap-2 border-t border-line pt-6 text-left text-[15px]">
-          <div class="flex justify-between"><dt class="text-muted">Estado</dt><dd data-done-status></dd></div>
+          <div class="flex justify-between"><dt class="text-muted">Status</dt><dd data-done-status></dd></div>
           <div class="flex justify-between"><dt class="text-muted">Total</dt><dd data-done-total class="font-semibold"></dd></div>
         </dl>
       </div>
       <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-        <a data-done-whatsapp href="#" target="_blank" rel="noopener" class="btn btn-whatsapp">Pagar por WhatsApp</a>
-        <a data-done-track href="/seguimiento" class="btn btn-outline">Consultar estado</a>
+        <a data-done-whatsapp href="#" target="_blank" rel="noopener" class="btn btn-whatsapp">Pay on WhatsApp</a>
+        <a data-done-track href="/track" class="btn btn-outline">Check status</a>
       </div>
       <div data-done-signup class="panel mt-8 hidden text-left">
-        <p class="font-bold">Crea tu cuenta y sigue todos tus pedidos</p>
-        <p class="mt-1 text-[15px] text-muted">Este pedido quedará vinculado a tu cuenta automáticamente.</p>
-        <a data-done-signup-link href="/cuenta/ingresar?registro" class="btn btn-dark btn-sm mt-4">Crear cuenta</a>
+        <p class="font-bold">Create an account and follow all your orders</p>
+        <p class="mt-1 text-[15px] text-muted">This order will be linked to your account automatically.</p>
+        <a data-done-signup-link href="/account/login?register" class="btn btn-dark btn-sm mt-4">Create account</a>
       </div>
     </section>
   </div>
 </ShopLayout>
 
 <script>
-  import { api, ApiError, cop, esc, statusBadge, type ApiProduct, type PublicOrder } from '../lib/api';
+  import { api, ApiError, usd, esc, statusBadge, type ApiProduct, type PublicOrder } from '../lib/api';
   import { addToCart, CART_EVENT, clearCart, getCart, rememberOrder, setQuantity } from '../lib/cart';
   import { getAccount, type Account } from '../lib/account';
 
-  type Thumb = { name: string; amount: string; accent: string; img: string };
   const root = document.querySelector<HTMLElement>('[data-order-page]')!;
-  const thumbs: Record<string, Thumb> = JSON.parse(root.dataset.thumbs!);
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
 
+  /** Productos conocidos (los del carrito + primera página del catálogo para "agregar rápido"). */
   let catalog: Record<string, ApiProduct> = {};
+  let quick: string[] = [];
+  let loaded = false;
+
+  // Cloudinary: miniatura pequeña en vez de la imagen completa.
+  const thumb = (url: string | null) => (url ? url.replace('/upload/', '/upload/c_fit,w_192,f_auto,q_auto/') : '');
 
   const render = () => {
-    const cart = getCart().filter((l) => thumbs[l.slug] || catalog[l.slug]);
+    // Antes de cargar el API se muestran todas las líneas; luego solo las de productos que existen.
+    const cart = getCart().filter((l) => !loaded || catalog[l.slug]);
     $('[data-empty]').classList.toggle('hidden', cart.length > 0);
 
     $('[data-lines]').innerHTML = cart
       .map((l) => {
-        const t = thumbs[l.slug];
-        const price = catalog[l.slug]?.priceCop ?? null;
+        const p = catalog[l.slug];
+        const price = p?.priceCents ?? null;
+        const img = thumb(p?.imageUrl ?? null);
         return `
         <li class="flex items-center gap-4 py-4">
-          <img src="${esc(t?.img ?? catalog[l.slug]?.imageUrl ?? '')}" alt="" class="size-16 shrink-0 rounded-2xl bg-ice object-contain p-1 mix-blend-multiply sm:size-20" />
+          ${
+            img
+              ? `<img src="${esc(img)}" alt="" class="size-16 shrink-0 rounded-2xl bg-ice object-contain p-1 mix-blend-multiply sm:size-20" />`
+              : `<span class="size-16 shrink-0 rounded-2xl bg-ice sm:size-20"></span>`
+          }
           <div class="min-w-0 flex-1">
-            <p class="font-bold">${esc(t?.name ?? catalog[l.slug]?.name)}</p>
-            <p class="text-sm text-muted">${esc(t?.amount ?? catalog[l.slug]?.amount)} · ${price == null ? 'Precio a consultar' : cop(price)}</p>
+            <p class="font-bold">${esc(p?.name ?? l.slug)}</p>
+            <p class="text-sm text-muted">${esc(p?.amount ?? '')}${p ? ` · ${price == null ? 'Price on request' : usd(price)}` : ''}</p>
           </div>
           <div class="flex items-center rounded-full border border-line">
-            <button type="button" class="grid size-9 place-items-center rounded-full text-lg hover:bg-ice" data-qty="${esc(l.slug)}" data-delta="-1" aria-label="Quitar uno">−</button>
+            <button type="button" class="grid size-9 place-items-center rounded-full text-lg hover:bg-ice" data-qty="${esc(l.slug)}" data-delta="-1" aria-label="Remove one">−</button>
             <span class="w-8 text-center font-semibold tabular-nums">${l.quantity}</span>
-            <button type="button" class="grid size-9 place-items-center rounded-full text-lg hover:bg-ice" data-qty="${esc(l.slug)}" data-delta="1" aria-label="Agregar uno">+</button>
+            <button type="button" class="grid size-9 place-items-center rounded-full text-lg hover:bg-ice" data-qty="${esc(l.slug)}" data-delta="1" aria-label="Add one">+</button>
           </div>
-          <p class="hidden w-28 text-right font-semibold tabular-nums sm:block">${price == null ? '—' : cop(price * l.quantity)}</p>
+          <p class="hidden w-28 text-right font-semibold tabular-nums sm:block">${price == null ? '—' : usd(price * l.quantity)}</p>
         </li>`;
       })
       .join('');
 
-    $('[data-quick-add]').innerHTML = Object.entries(thumbs)
-      .filter(([slug]) => !cart.some((l) => l.slug === slug) && (!Object.keys(catalog).length || catalog[slug]))
+    $('[data-quick-add]').innerHTML = quick
+      .map((slug) => catalog[slug])
+      .filter((p) => p && p.inStock && !cart.some((l) => l.slug === p.slug))
       .map(
-        ([slug, t]) =>
-          `<button type="button" data-add="${esc(slug)}" class="btn btn-outline btn-sm"><span class="size-2 rounded-full" style="background:${esc(t.accent)}"></span>+ ${esc(t.name)} ${esc(t.amount)}</button>`,
+        (p) =>
+          `<button type="button" data-add="${esc(p.slug)}" class="btn btn-outline btn-sm"><span class="size-2 rounded-full" style="background:${esc(p.accent)}"></span>+ ${esc(p.name)} ${esc(p.amount)}</button>`,
       )
       .join('');
 
     const count = cart.reduce((n, l) => n + l.quantity, 0);
-    const allPriced = cart.length > 0 && cart.every((l) => catalog[l.slug]?.priceCop != null);
-    const subtotal = cart.reduce((s, l) => s + (catalog[l.slug]?.priceCop ?? 0) * l.quantity, 0);
+    const allPriced = cart.length > 0 && cart.every((l) => catalog[l.slug]?.priceCents != null);
+    const subtotal = cart.reduce((s, l) => s + (catalog[l.slug]?.priceCents ?? 0) * l.quantity, 0);
     $('[data-sum-count]').textContent = String(count);
-    $('[data-sum-subtotal]').textContent = cart.length === 0 ? '—' : allPriced ? cop(subtotal) : 'A cotizar';
+    $('[data-sum-subtotal]').textContent = cart.length === 0 ? '—' : allPriced ? usd(subtotal) : 'To be quoted';
     $('[data-quote-note]').classList.toggle('hidden', cart.length === 0 || allPriced);
     $<HTMLButtonElement>('[data-submit]').disabled = cart.length === 0;
   };
@@ -248,17 +248,17 @@ const thumbs = Object.fromEntries(
 
     // Validación mínima en el navegador; el servidor valida todo de nuevo.
     const errors: Record<string, string> = {};
-    if (customer.fullName.length < 3) errors.fullName = 'Escribe tu nombre completo';
-    if (customer.phone.replace(/\D/g, '').length < 10) errors.phone = 'Celular de 10 dígitos';
-    if (!customer.department) errors.department = 'Selecciona el departamento';
-    if (customer.city.length < 2) errors.city = 'Campo obligatorio';
-    if (customer.address.length < 5) errors.address = 'Escribe la dirección completa';
-    if (!data.get('acceptTerms')) errors.acceptTerms = 'Debes aceptar el uso exclusivo en investigación';
+    if (customer.fullName.length < 3) errors.fullName = 'Enter your full name';
+    if (customer.phone.replace(/\D/g, '').length < 10) errors.phone = 'Enter a 10-digit phone number';
+    if (!customer.department) errors.department = 'Select your state';
+    if (customer.city.length < 2) errors.city = 'Required field';
+    if (customer.address.length < 5) errors.address = 'Enter your full address';
+    if (!data.get('acceptTerms')) errors.acceptTerms = 'You must accept the research-use-only terms';
     showErrors(errors);
     if (Object.keys(errors).length) return;
 
     submit.disabled = true;
-    submit.textContent = 'Creando pedido…';
+    submit.textContent = 'Creating order…';
     try {
       const { order } = await api<{ order: PublicOrder }>('/orders', {
         method: 'POST',
@@ -274,7 +274,7 @@ const thumbs = Object.fromEntries(
       formError.classList.remove('hidden');
     } finally {
       submit.disabled = false;
-      submit.textContent = 'Crear pedido';
+      submit.textContent = 'Create order';
     }
   });
 
@@ -283,20 +283,20 @@ const thumbs = Object.fromEntries(
     $('[data-step="done"]').classList.remove('hidden');
     $('[data-done-code]').textContent = order.code;
     $('[data-done-status]').innerHTML = statusBadge(order.status, order.statusLabel);
-    $('[data-done-total]').textContent = cop(order.totalCop, 'Por cotizar');
+    $('[data-done-total]').textContent = usd(order.totalCents, 'To be quoted');
     $<HTMLAnchorElement>('[data-done-whatsapp]').href = order.whatsappUrl;
-    // El teléfono no va en la URL: /seguimiento lo toma de los pedidos recordados en este navegador.
-    $<HTMLAnchorElement>('[data-done-track]').href = `/seguimiento?codigo=${encodeURIComponent(order.code)}`;
+    // El teléfono no va en la URL: /track lo toma de los pedidos recordados en este navegador.
+    $<HTMLAnchorElement>('[data-done-track]').href = `/track?code=${encodeURIComponent(order.code)}`;
     if (!account) {
       $('[data-done-signup]').classList.remove('hidden');
-      $<HTMLAnchorElement>('[data-done-signup-link]').href = `/cuenta/ingresar?registro&codigo=${encodeURIComponent(order.code)}`;
+      $<HTMLAnchorElement>('[data-done-signup-link]').href = `/account/login?register&code=${encodeURIComponent(order.code)}`;
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   $('[data-copy]').addEventListener('click', async (e) => {
     await navigator.clipboard.writeText($('[data-done-code]').textContent ?? '');
-    (e.currentTarget as HTMLElement).textContent = 'Copiado ✓';
+    (e.currentTarget as HTMLElement).textContent = 'Copied ✓';
   });
 
   // Cliente con sesión: datos prellenados y pedido asociado a su cuenta.
@@ -305,10 +305,10 @@ const thumbs = Object.fromEntries(
     .then((a) => {
       account = a;
       if (!a) return;
-      $('[data-account-text]').innerHTML = `Comprando como <strong>${esc(a.fullName)}</strong> · el pedido quedará en <a href="/cuenta" class="font-semibold text-primary hover:underline">tu cuenta</a>.`;
+      $('[data-account-text]').innerHTML = `Ordering as <strong>${esc(a.fullName)}</strong> · this order will be saved to <a href="/account" class="font-semibold text-primary hover:underline">your account</a>.`;
       const fill: Record<string, string | null> = {
         fullName: a.fullName,
-        phone: a.phone.startsWith('57') && a.phone.length === 12 ? a.phone.slice(2) : a.phone,
+        phone: a.phone.startsWith('1') && a.phone.length === 11 ? a.phone.slice(1) : a.phone,
         email: a.email,
         documentId: a.documentId,
         institution: a.institution,
@@ -323,14 +323,27 @@ const thumbs = Object.fromEntries(
     })
     .catch(() => {});
 
+  const loadCatalog = async () => {
+    const slugs = [...new Set(getCart().map((l) => l.slug))];
+    const [inCart, first] = await Promise.all([
+      slugs.length
+        ? api<{ products: ApiProduct[] }>(`/products?slugs=${encodeURIComponent(slugs.join(','))}`)
+        : Promise.resolve({ products: [] as ApiProduct[] }),
+      api<{ products: ApiProduct[] }>('/products?pageSize=12'),
+    ]);
+    for (const p of [...inCart.products, ...first.products]) catalog[p.slug] = p;
+    quick = first.products.map((p) => p.slug);
+    loaded = true;
+    // Quita del carrito productos que ya no existen o están inactivos.
+    getCart()
+      .filter((l) => !catalog[l.slug])
+      .forEach((l) => setQuantity(l.slug, 0));
+    render();
+  };
+
   render();
-  api<{ products: ApiProduct[] }>('/products')
-    .then(({ products }) => {
-      catalog = Object.fromEntries(products.map((p) => [p.slug, p]));
-      render();
-    })
-    .catch((e: ApiError) => {
-      formError.textContent = e.message;
-      formError.classList.remove('hidden');
-    });
+  loadCatalog().catch((e: ApiError) => {
+    formError.textContent = e.message;
+    formError.classList.remove('hidden');
+  });
 </script>

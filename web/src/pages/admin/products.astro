@@ -2,114 +2,127 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 ---
 
-<AdminLayout title="Productos" section="productos">
-  <p class="max-w-3xl text-muted">
-    El precio vacío se muestra como "Precio a consultar" y los pedidos con ese producto quedan "Por cotizar". Las imágenes se
-    guardan en Cloudinary. Solo administradores pueden editar.
+<AdminLayout title="Products" section="products">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <form data-filters class="flex flex-wrap gap-3">
+      <input class="field max-w-sm" name="q" type="search" placeholder="Name, slug, SKU or CAS" />
+      <select class="field w-auto" name="status">
+        <option value="">All</option>
+        <option value="active">Visible in store</option>
+        <option value="inactive">Hidden</option>
+      </select>
+      <button class="btn btn-dark" type="submit">Search</button>
+    </form>
+    <a href="/admin/product?id=new" data-admin-only class="btn btn-primary hidden">+ New product</a>
+  </div>
+  <p class="mt-4 max-w-3xl text-sm text-muted">
+    Prices are in USD. An empty price shows as "Price on request" and orders with that product stay "Awaiting quote". Only
+    administrators can create or edit products.
   </p>
-  <div data-list class="mt-6 grid gap-4"></div>
+
+  <div class="panel mt-6 overflow-x-auto p-0 sm:p-0">
+    <table class="w-full min-w-[820px] text-left text-[15px]">
+      <thead class="border-b border-line text-xs font-semibold tracking-wider text-muted uppercase">
+        <tr>
+          <th class="px-5 py-3">Product</th>
+          <th class="px-5 py-3">SKU</th>
+          <th class="px-5 py-3 text-right">Price</th>
+          <th class="px-5 py-3 text-center">Stock</th>
+          <th class="px-5 py-3 text-center">COA</th>
+          <th class="px-5 py-3">Status</th>
+        </tr>
+      </thead>
+      <tbody data-rows class="divide-y divide-line"></tbody>
+    </table>
+  </div>
+  <div data-pager></div>
 </AdminLayout>
 
 <script>
-  import { api, cop, esc } from '../../lib/api';
+  import { api, esc, usd, type Page } from '../../lib/api';
   import { errorMessage, requireSession, toast } from '../../lib/admin';
+  import { pageFromUrl, renderPager } from '../../lib/pager';
 
-  interface Product {
+  type Row = {
     id: string;
     slug: string;
     name: string;
     amount: string;
-    form: string;
     accent: string;
-    priceCop: number | null;
-    lot: string | null;
+    sku: string | null;
+    priceCents: number | null;
     stock: number | null;
     active: boolean;
     imageUrl: string | null;
-  }
-
-  const list = document.querySelector<HTMLElement>('[data-list]')!;
-  let products: Product[] = [];
-  let canEdit = false;
-
-  const card = (p: Product) => `
-    <form class="panel grid gap-5 md:grid-cols-[140px_1fr]" data-id="${esc(p.id)}">
-      <div class="grid content-start gap-2">
-        <div class="grid aspect-square place-items-center overflow-hidden rounded-2xl bg-ice">
-          ${p.imageUrl ? `<img src="${esc(p.imageUrl)}" alt="" class="size-full object-contain mix-blend-multiply" loading="lazy" />` : '<span class="text-sm text-muted">Sin imagen</span>'}
-        </div>
-        ${canEdit ? `<label class="btn btn-outline btn-sm cursor-pointer">Cambiar imagen<input type="file" accept="image/*" class="sr-only" data-image /></label>` : ''}
-      </div>
-      <div>
-        <div class="flex flex-wrap items-center gap-3">
-          <span class="size-3 rounded-full" style="background:${esc(p.accent)}"></span>
-          <h2 class="text-xl font-bold">${esc(p.name)} <span class="font-normal text-muted">${esc(p.amount)}</span></h2>
-          <span class="text-sm text-muted">/${esc(p.slug)}</span>
-          <span class="ml-auto text-sm font-semibold">${cop(p.priceCop, 'Precio a consultar')}</span>
-        </div>
-        <fieldset class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" ${canEdit ? '' : 'disabled'}>
-          <div><label class="field-label">Precio (COP)</label><input class="field" type="number" min="0" step="1000" name="priceCop" value="${p.priceCop ?? ''}" placeholder="A consultar" /></div>
-          <div><label class="field-label">Lote</label><input class="field" name="lot" maxlength="60" value="${esc(p.lot ?? '')}" /></div>
-          <div><label class="field-label">Stock</label><input class="field" type="number" min="0" name="stock" value="${p.stock ?? ''}" placeholder="Sin control" /></div>
-          <div><label class="field-label">Presentación</label><input class="field" name="form" maxlength="80" value="${esc(p.form)}" /></div>
-          <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" class="size-4 accent-primary" ${p.active ? 'checked' : ''} /> Visible en la tienda</label>
-          ${canEdit ? '<button class="btn btn-dark btn-sm justify-self-start lg:col-start-4 lg:justify-self-end" type="submit">Guardar</button>' : ''}
-        </fieldset>
-      </div>
-    </form>`;
-
-  const render = () => (list.innerHTML = products.map(card).join(''));
-
-  const replace = (p: Product) => {
-    products = products.map((x) => (x.id === p.id ? p : x));
-    render();
+    _count: { coas: number; orderItems: number };
   };
 
-  list.addEventListener('submit', async (e) => {
+  const form = document.querySelector<HTMLFormElement>('[data-filters]')!;
+  const rows = document.querySelector<HTMLElement>('[data-rows]')!;
+  const pager = document.querySelector<HTMLElement>('[data-pager]')!;
+  const params = new URLSearchParams(location.search);
+  (form.elements.namedItem('q') as HTMLInputElement).value = params.get('q') ?? '';
+  (form.elements.namedItem('status') as HTMLSelectElement).value = params.get('status') ?? '';
+  let page = pageFromUrl();
+
+  const thumb = (url: string | null) => (url ? url.replace('/upload/', '/upload/c_fit,w_96,f_auto,q_auto/') : '');
+
+  const load = async () => {
+    const q = new URLSearchParams();
+    const data = new FormData(form);
+    for (const k of ['q', 'status']) if (data.get(k)) q.set(k, String(data.get(k)));
+    if (page > 1) q.set('page', String(page));
+    history.replaceState(null, '', `?${q}`);
+    try {
+      const r = await api<{ products: Row[] } & Page>(`/admin/products?${q}`);
+      rows.innerHTML = r.products.length
+        ? r.products
+            .map(
+              (p) => `<tr class="cursor-pointer hover:bg-bg" data-href="/admin/product?id=${esc(p.id)}">
+              <td class="px-5 py-3">
+                <div class="flex items-center gap-3">
+                  ${
+                    p.imageUrl
+                      ? `<img src="${esc(thumb(p.imageUrl))}" alt="" class="size-12 shrink-0 rounded-xl bg-ice object-contain mix-blend-multiply" loading="lazy" />`
+                      : `<span class="size-12 shrink-0 rounded-xl" style="background:${esc(p.accent)}22"></span>`
+                  }
+                  <div>
+                    <a class="font-semibold text-primary hover:underline" href="/admin/product?id=${esc(p.id)}">${esc(p.name)}</a>
+                    <span class="text-muted">${esc(p.amount)}</span>
+                    <p class="text-xs text-muted">/products/${esc(p.slug)}</p>
+                  </div>
+                </div>
+              </td>
+              <td class="px-5 py-3 font-mono text-sm">${esc(p.sku ?? '—')}</td>
+              <td class="px-5 py-3 text-right font-semibold tabular-nums">${usd(p.priceCents, 'On request')}</td>
+              <td class="px-5 py-3 text-center tabular-nums">${p.stock ?? '—'}</td>
+              <td class="px-5 py-3 text-center tabular-nums">${p._count.coas || '—'}</td>
+              <td class="px-5 py-3">${
+                p.active
+                  ? '<span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">Visible</span>'
+                  : '<span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">Hidden</span>'
+              }</td>
+            </tr>`,
+            )
+            .join('')
+        : '<tr><td colspan="6" class="px-5 py-10 text-center text-muted">No products match those filters.</td></tr>';
+      renderPager(pager, r, (n) => ((page = n), load(), scrollTo({ top: 0 })), ['product', 'products']);
+    } catch (e) {
+      toast(errorMessage(e), 'error');
+    }
+  };
+
+  form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const form = e.target as HTMLFormElement;
-    const d = new FormData(form);
-    const num = (k: string) => (String(d.get(k) ?? '').trim() === '' ? null : Math.round(Number(d.get(k))));
-    try {
-      const { product } = await api<{ product: Product }>(`/admin/products/${form.dataset.id}`, {
-        method: 'PATCH',
-        json: {
-          priceCop: num('priceCop'),
-          stock: num('stock'),
-          lot: String(d.get('lot') ?? '').trim() || null,
-          form: String(d.get('form') ?? '').trim(),
-          active: d.has('active'),
-        },
-      });
-      replace(product);
-      toast('Producto actualizado');
-    } catch (err) {
-      toast(errorMessage(err), 'error');
-    }
+    page = 1;
+    load();
+  });
+  (form.elements.namedItem('status') as HTMLSelectElement).addEventListener('change', () => form.requestSubmit());
+  rows.addEventListener('click', (e) => {
+    const tr = (e.target as HTMLElement).closest<HTMLElement>('[data-href]');
+    if (tr && !(e.target as HTMLElement).closest('a')) location.href = tr.dataset.href!;
   });
 
-  list.addEventListener('change', async (e) => {
-    const input = e.target as HTMLInputElement;
-    if (!input.matches('[data-image]') || !input.files?.[0]) return;
-    const id = input.closest<HTMLElement>('[data-id]')!.dataset.id!;
-    const body = new FormData();
-    body.set('image', input.files[0]);
-    toast('Subiendo imagen…');
-    try {
-      const { product } = await api<{ product: Product }>(`/admin/products/${id}/image`, { method: 'POST', body });
-      replace(product);
-      toast('Imagen actualizada');
-    } catch (err) {
-      toast(errorMessage(err), 'error');
-    }
-  });
-
-  const user = await requireSession();
-  canEdit = user.role === 'ADMIN';
-  try {
-    products = (await api<{ products: Product[] }>('/admin/products')).products;
-    render();
-  } catch (e) {
-    toast(errorMessage(e), 'error');
-  }
+  await requireSession();
+  load();
 </script>

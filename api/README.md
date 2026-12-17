@@ -1,4 +1,4 @@
-# AMINOONE API
+# AMINO1ST API
 
 Express 5 + PostgreSQL (Prisma 6) + Cloudinary. Pedidos con código de seguimiento, pago coordinado por WhatsApp y CRM.
 
@@ -8,7 +8,7 @@ Express 5 + PostgreSQL (Prisma 6) + Cloudinary. Pedidos con código de seguimien
 cp .env.example .env        # completar credenciales
 npm install
 npm run db:migrate          # crea/actualiza tablas
-npm run db:seed             # admin inicial (ADMIN_EMAIL / ADMIN_PASSWORD) + 4 productos
+npm run db:seed             # admin inicial (ADMIN_EMAIL / ADMIN_PASSWORD) + 4 productos (precios en USD)
 npm run images:upload       # sube web/src/assets/products/*.png a Cloudinary
 npm run dev                 # http://localhost:4000
 ```
@@ -17,11 +17,14 @@ Front: `web/.env` → `PUBLIC_API_URL=http://localhost:4000`. CRM en `http://loc
 
 ## Flujo del pedido
 
-1. Cliente crea el pedido en `/pedido` (sin pagar) → recibe código `AO-XXXXXX`.
+1. Cliente crea el pedido en `/order` (sin pagar) → recibe código `A1-XXXXXX`.
 2. Si algún producto no tiene precio → `POR_COTIZAR`; si no → `PENDIENTE_PAGO`.
 3. Cliente escribe por WhatsApp con el código. En el CRM se asignan precios/envío y se registra el pago (con comprobante privado en Cloudinary).
 4. Al cubrir el total pasa solo a `PAGADO`; luego `EN_PREPARACION` → `ENVIADO` (guía) → `ENTREGADO`.
-5. Cliente consulta en `/seguimiento` con código + celular o correo.
+5. Cliente consulta en `/track` con código + celular o correo.
+
+Montos: enteros en **centavos de USD** (`priceCents`, `totalCents`…). El CRM los muestra y edita en dólares.
+Precios: `npm run prices:set -- 0.20` (USD de referencia × 1,20, redondeado al dólar).
 
 ## Cuentas de cliente
 
@@ -40,7 +43,7 @@ Front: `web/.env` → `PUBLIC_API_URL=http://localhost:4000`. CRM en `http://loc
 | POST | `/api/orders` | público (rate limit) |
 | POST | `/api/orders/track` `{code, contact}` | público (rate limit) |
 | POST | `/api/auth/login` · `/logout` · `/password` · GET `/me` | sesión (cookie httpOnly) |
-| POST | `/api/account/register` · `/login` · `/logout` · `/password` | cliente (cookie `ao_customer`, 30 días) |
+| POST | `/api/account/register` · `/login` · `/logout` · `/password` | cliente (cookie `a1_customer`, 30 días) |
 | GET/PATCH | `/api/account/me` · GET `/api/account/orders[/:code]` | cliente |
 | GET | `/api/admin/dashboard` | staff |
 | GET/PATCH | `/api/admin/orders[/:code]` | staff |

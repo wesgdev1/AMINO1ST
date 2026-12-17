@@ -1,5 +1,5 @@
-// AMINOONE — modelo de datos (CRM, pedidos, pagos por WhatsApp).
-// Montos en pesos colombianos (COP) enteros, sin decimales.
+// AMINO1ST — modelo de datos (CRM, pedidos, pagos por WhatsApp).
+// Montos en centavos de dólar (USD) enteros: $94.80 = 9480.
 
 generator client {
   provider = "prisma-client-js"
@@ -27,11 +27,12 @@ enum OrderStatus {
 }
 
 enum PaymentMethod {
-  TRANSFERENCIA
-  NEQUI
-  DAVIPLATA
-  EFECTIVO
-  OTRO
+  ZELLE
+  CASH_APP
+  VENMO
+  BANK_TRANSFER
+  CASH
+  OTHER
 }
 
 enum PaymentStatus {
@@ -48,6 +49,8 @@ model User {
   role         UserRole  @default(STAFF)
   active       Boolean   @default(true)
   lastLoginAt  DateTime?
+  /// Las sesiones emitidas antes de esta fecha dejan de valer (cambio o reset de contraseña).
+  passwordChangedAt DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -59,12 +62,13 @@ model User {
 model Customer {
   id          String   @id @default(cuid())
   fullName    String
-  /// Solo dígitos, con indicativo (ej. 573001234567). Identificador principal del cliente.
+  /// Solo dígitos, con indicativo (ej. 18139199759). Identificador principal del cliente.
   phone       String   @unique
   email       String?
   documentId  String?
   institution String?
   city        String?
+  /// Estado (EE. UU.).
   department  String?
   address     String?
   tags        String[] @default([])
@@ -100,37 +104,86 @@ model CustomerNote {
 }
 
 model Product {
-  id            String   @id @default(cuid())
-  slug          String   @unique
+  id            String  @id @default(cuid())
+  slug          String  @unique
   name          String
+  /// Presentación, ej. "10 mg".
   amount        String
-  form          String
-  accent        String   @default("#345fe0")
-  /// null = "Precio a consultar".
-  priceCop      Int?
+  form          String?
+  accent        String  @default("#345fe0")
+  /// Centavos de USD. null = "Price on request".
+  priceCents    Int?
   lot           String?
   stock         Int?
-  active        Boolean  @default(true)
-  sortOrder     Int      @default(0)
+  active        Boolean @default(true)
+  sortOrder     Int     @default(0)
   imageUrl      String?
   imagePublicId String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+
+  // --- Ficha técnica (todo opcional) ---
+  sku             String? @unique
+  /// Descripción técnica neutra: sin afirmaciones terapéuticas.
+  description     String?
+  casNumber       String?
+  formula         String?
+  molecularWeight String?
+  storage         String?
+  /// Filas técnicas adicionales libres: [{ "label": "...", "value": "..." }].
+  extraSpecs      Json    @default("[]")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   orderItems OrderItem[]
+  coas       Coa[]
+
+  @@index([active, sortOrder])
+}
+
+/// Certificado de Análisis de un lote. Solo se publica lo que dice el certificado real.
+model Coa {
+  id         String    @id @default(cuid())
+  productId  String
+  lot        String
+  lab        String?
+  accession  String?
+  method     String?
+  panel      String?
+  /// Tal como aparece en el certificado, ej. "99.34%".
+  purity     String?
+  /// Idioma del documento original: EN | ES | otro.
+  language   String?
+  receivedAt DateTime?
+  issuedAt   DateTime?
+  /// Filas del certificado: [{ "assay": "...", "method": "...", "result": "..." }].
+  results    Json      @default("[]")
+
+  /// PDF en Cloudinary (resource_type image, entrega por URL firmada).
+  filePublicId String?
+  fileVersion  Int?
+  pages        Int?
+
+  /// Visible en la tienda. Se muestra el más reciente publicado.
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, published])
 }
 
 model Order {
-  id          String      @id @default(cuid())
-  /// Código público de seguimiento (ej. AO-7K3M9Q).
-  code        String      @unique
-  customerId  String
-  status      OrderStatus @default(PENDIENTE_PAGO)
-  subtotalCop Int?
-  shippingCop Int         @default(0)
+  id            String      @id @default(cuid())
+  /// Código público de seguimiento (ej. A1-7K3M9Q).
+  code          String      @unique
+  customerId    String
+  status        OrderStatus @default(PENDIENTE_PAGO)
+  subtotalCents Int?
+  shippingCents Int         @default(0)
   /// null mientras haya productos sin precio.
-  totalCop    Int?
-  paidCop     Int         @default(0)
+  totalCents    Int?
+  paidCents     Int         @default(0)
 
   // Datos de envío copiados al momento del pedido.
   shipName       String
@@ -157,15 +210,15 @@ model Order {
 }
 
 model OrderItem {
-  id            String  @id @default(cuid())
-  orderId       String
-  productId     String?
+  id             String  @id @default(cuid())
+  orderId        String
+  productId      String?
   // Copia del producto al momento del pedido.
-  productSlug   String
-  productName   String
-  productAmount String
-  quantity      Int
-  unitPriceCop  Int?
+  productSlug    String
+  productName    String
+  productAmount  String
+  quantity       Int
+  unitPriceCents Int?
 
   order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
@@ -193,7 +246,7 @@ model OrderEvent {
 model Payment {
   id              String        @id @default(cuid())
   orderId         String
-  amountCop       Int
+  amountCents     Int
   method          PaymentMethod
   status          PaymentStatus @default(CONFIRMADO)
   reference       String?

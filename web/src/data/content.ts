@@ -1,112 +1,112 @@
 /**
- * Contenido editorial del HOME.
+ * Contenido editorial del HOME (en inglés).
  * Regla: no publicar afirmaciones terapéuticas, cifras de pureza, acreditaciones
  * ni certificaciones que no estén verificadas documentalmente.
  */
 
 export const navLinks: { label: string; href: string; badge?: string }[] = [
-  { label: 'Compuestos', href: '/#catalogo' },
-  { label: 'Cómo trabajamos', href: '/#proceso' },
-  { label: 'Documentación', href: '/#documentacion' },
-  { label: 'Preguntas', href: '/#preguntas' },
-  { label: 'Contacto', href: '/#contacto' },
+  { label: 'Compounds', href: '/products' },
+  { label: 'How we work', href: '/#process' },
+  { label: 'Documentation', href: '/#documentation' },
+  { label: 'FAQ', href: '/#faq' },
+  { label: 'Contact', href: '/#contact' },
 ];
 
 export const highlights = [
-  { value: '4', label: 'Compuestos AminoFirst en catálogo', tone: 'ice' },
-  { value: '2–8 °C', label: 'Condición de almacenamiento indicada en el empaque', tone: 'surface' },
-  { value: '18+', label: 'Acceso exclusivo para investigadores verificados', tone: 'navy' },
-  { value: 'CO', label: 'Distribución dentro de Colombia', tone: 'blue' },
+  { value: '4', label: 'AminoFirst compounds in the catalog', tone: 'ice' },
+  { value: '2–8 °C', label: 'Storage condition stated on the packaging', tone: 'surface' },
+  { value: '18+', label: 'Access restricted to verified researchers', tone: 'navy' },
+  { value: 'US', label: 'Shipping within the United States', tone: 'blue' },
 ] as const;
 
 export const process = [
   {
-    title: 'Verificación del investigador',
-    text: 'El acceso al catálogo requiere confirmar mayoría de edad y uso exclusivo en investigación.',
+    title: 'Researcher verification',
+    text: 'Catalog access requires confirming you are of legal age and that use is strictly for research.',
   },
   {
-    title: 'Selección de compuestos',
-    text: 'Consulta la ficha de cada compuesto: presentación, forma física y condiciones de almacenamiento.',
+    title: 'Compound selection',
+    text: 'Review each compound’s data sheet: presentation, physical form and storage conditions.',
   },
   {
-    title: 'Solicitud de cotización',
-    text: 'Envía tu solicitud con los datos de tu laboratorio o institución y recibe una propuesta formal.',
+    title: 'Quote request',
+    text: 'Send your request with your lab or institution details and receive a formal quote.',
   },
   {
-    title: 'Documentación del lote',
-    text: 'Cada pedido se acompaña de la documentación disponible del lote correspondiente.',
+    title: 'Lot documentation',
+    text: 'Every order comes with the available documentation for the corresponding lot.',
   },
   {
-    title: 'Empaque y despacho',
-    text: 'Empaque protegido según las indicaciones del fabricante para conservar el producto entre 2–8 °C.',
+    title: 'Packing and shipping',
+    text: 'Protective packaging following the manufacturer’s instructions to keep the product at 2–8 °C.',
   },
   {
-    title: 'Soporte técnico-comercial',
-    text: 'Acompañamiento para resolver dudas sobre presentaciones, disponibilidad y documentación.',
+    title: 'Technical and sales support',
+    text: 'Guidance on presentations, availability and documentation whenever you need it.',
   },
 ];
 
 export const faqs = [
   {
-    q: '¿Quién puede comprar en AMINOONE?',
-    a: 'Únicamente personas de 18 años o más que declaren ser investigadores calificados o representantes de laboratorios e instituciones, para uso in vitro y de laboratorio.',
+    q: 'Who can purchase from AMINO1ST?',
+    a: 'Only individuals aged 18 or older who state they are qualified researchers or representatives of laboratories and institutions, for in vitro and laboratory use.',
   },
   {
-    q: '¿Los productos son aptos para consumo humano o veterinario?',
-    a: 'No. Los productos AminoFirst se comercializan exclusivamente para investigación científica. No son medicamentos, suplementos ni alimentos, y no deben usarse en personas ni animales.',
+    q: 'Are the products suitable for human or veterinary use?',
+    a: 'No. AminoFirst products are sold exclusively for scientific research. They are not drugs, supplements or food, and must not be used in humans or animals.',
   },
   {
-    q: '¿Qué relación tiene AMINOONE con AminoFirst?',
-    a: 'AMINOONE es una marca comercial independiente que distribuye en Colombia productos de la marca AminoFirst.',
+    q: 'Which products does AMINO1ST supply?',
+    a: 'AMINO1ST supplies AminoFirst-branded research compounds within the United States.',
   },
   {
-    q: '¿Cómo solicito una cotización para mi laboratorio?',
-    a: 'Selecciona los compuestos de interés y envía tu solicitud con los datos de tu laboratorio o institución. Nuestro equipo te responderá con la disponibilidad y una propuesta formal.',
+    q: 'How do I request a quote for my lab?',
+    a: 'Select the compounds you need and submit your request with your lab or institution details. Our team will reply with availability and a formal quote.',
   },
   {
-    q: '¿Cómo debo almacenar los productos?',
-    a: 'Sigue siempre las indicaciones del empaque. Los compuestos liofilizados de este catálogo indican almacenamiento entre 2 y 8 °C.',
+    q: 'How should I store the products?',
+    a: 'Always follow the instructions on the packaging. The lyophilized compounds in this catalog specify storage between 2 and 8 °C.',
   },
 ];
 
 /**
- * Panel "Calidad y análisis".
+ * Panel "Quality & testing".
  * Es EDUCATIVO: describe qué reporta un Certificado de Análisis (COA) completo.
  * No afirma que cada lote AminoFirst tenga todos estos ensayos ni acreditaciones (ISO 17025, % de pureza):
  * cambiar `title`/`intro` solo cuando existan COAs que lo respalden.
  */
 export const quality = {
-  eyebrow: 'Calidad y análisis',
-  title: ['Qué revisar', 'en cada lote.'],
+  eyebrow: 'Quality & testing',
+  title: ['What to check', 'in every lot.'],
   intro:
-    'Antes de comprar, solicita el Certificado de Análisis (COA) del lote. Estos son los ensayos que un COA completo de un péptido suele reportar; los resultados reales están en el certificado de cada lote.',
-  badge: 'COA de laboratorio independiente publicado en la ficha de cada compuesto',
+    'Before you buy, request the lot’s Certificate of Analysis (COA). These are the assays a complete peptide COA typically reports; the actual results are on each lot’s certificate.',
+  badge: 'Independent lab COA published on each compound’s page',
   assays: [
-    { title: 'Contenido declarado', text: 'HPLC. Cantidad real frente a los mg indicados en la etiqueta.' },
-    { title: 'Identidad', text: 'Tiempo de retención o espectrometría de masas frente a un estándar de referencia.' },
-    { title: 'Pureza cromatográfica', text: 'HPLC. Porcentaje del compuesto principal frente a impurezas.' },
-    { title: 'Endotoxinas bacterianas', text: 'Ensayo LAL (USP <85>).' },
-    { title: 'Esterilidad', text: 'USP <71>. Ausencia de crecimiento microbiano.' },
-    { title: 'Integridad del cierre', text: 'Hermeticidad del vial y del sello (USP <1207>).' },
-    { title: 'Solubilidad', text: 'Disolución completa en el diluyente indicado.' },
-    { title: 'Solventes residuales', text: 'USP <467>. Solventes del proceso de síntesis.' },
-    { title: 'TFA residual', text: 'Ácido trifluoroacético remanente de la purificación.' },
-    { title: 'Metales pesados', text: 'ICP-MS (USP <232>/<233>). Arsénico, cadmio, plomo, mercurio.' },
-    { title: 'Microbiología', text: 'USP <61> y <62>. Recuento y organismos específicos.' },
-    { title: 'Contenido de agua', text: 'Karl Fischer. Humedad residual del liofilizado.' },
+    { title: 'Declared content', text: 'HPLC. Actual quantity versus the mg stated on the label.' },
+    { title: 'Identity', text: 'Retention time or mass spectrometry against a reference standard.' },
+    { title: 'Chromatographic purity', text: 'HPLC. Percentage of the main compound versus impurities.' },
+    { title: 'Bacterial endotoxins', text: 'LAL assay (USP <85>).' },
+    { title: 'Sterility', text: 'USP <71>. Absence of microbial growth.' },
+    { title: 'Container closure integrity', text: 'Vial and seal tightness (USP <1207>).' },
+    { title: 'Solubility', text: 'Complete dissolution in the stated diluent.' },
+    { title: 'Residual solvents', text: 'USP <467>. Solvents from the synthesis process.' },
+    { title: 'Residual TFA', text: 'Trifluoroacetic acid remaining from purification.' },
+    { title: 'Heavy metals', text: 'ICP-MS (USP <232>/<233>). Arsenic, cadmium, lead, mercury.' },
+    { title: 'Microbiology', text: 'USP <61> and <62>. Counts and specified organisms.' },
+    { title: 'Water content', text: 'Karl Fischer. Residual moisture of the lyophilizate.' },
   ],
 };
 
-/** Sección "Documentación en la etiqueta": solo lo que se ve impreso en el empaque. */
+/** Sección "On the packaging": solo lo que se ve impreso en el empaque. */
 export const labelInfo = {
-  eyebrow: 'Información en el empaque',
-  title: ['Grado investigación,', 'con la información a la vista.'],
+  eyebrow: 'On the packaging',
+  title: ['Research grade,', 'with the information in plain sight.'],
   intro:
-    'Cada caja indica el compuesto, la cantidad, la forma física y las condiciones de almacenamiento. El vial lleva su propia etiqueta con código QR de identificación.',
+    'Each box states the compound, quantity, physical form and storage conditions. The vial carries its own label with an identification QR code.',
   tiles: [
-    { label: 'Almacenamiento', value: 'Entre 2 y 8 °C' },
-    { label: 'Forma', value: 'Péptido liofilizado estéril' },
-    { label: 'Trazabilidad', value: 'Lote informado en la documentación del pedido' },
-    { label: 'Uso', value: 'Exclusivo para investigación' },
+    { label: 'Storage', value: 'Between 2 and 8 °C' },
+    { label: 'Form', value: 'Sterile lyophilized peptide' },
+    { label: 'Traceability', value: 'Lot stated in the order documentation' },
+    { label: 'Use', value: 'For research use only' },
   ],
 };

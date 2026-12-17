@@ -6,9 +6,9 @@ export interface CartLine {
   quantity: number;
 }
 
-const KEY = 'ao_cart';
-const ORDERS_KEY = 'ao_orders';
-export const CART_EVENT = 'ao:cart';
+const KEY = 'a1_cart';
+const ORDERS_KEY = 'a1_orders';
+export const CART_EVENT = 'a1:cart';
 
 export const getCart = (): CartLine[] => {
   try {

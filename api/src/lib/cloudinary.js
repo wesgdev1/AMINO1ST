@@ -14,7 +14,7 @@ cloudinary.config({ cloud_name: cloudName, api_key: apiKey, api_secret: apiSecre
  *   private=true → tipo "authenticated": la imagen solo se ve con URL firmada (comprobantes de pago).
  */
 export const uploadImage = (source, opts) => {
-  if (!cloudinaryEnabled) throw new HttpError(503, 'Cloudinary no está configurado en el servidor');
+  if (!cloudinaryEnabled) throw new HttpError(503, 'Cloudinary is not configured on the server');
   const options = {
     folder: `${folder}/${opts.subfolder}`,
     public_id: opts.publicId,
@@ -59,4 +59,13 @@ export const signedPdfUrl = (publicId, { attachment = false } = {}) =>
     type: 'upload',
     attachment,
     expires_at: Math.floor(Date.now() / 1000) + 600,
+  });
+
+/** Página N de un PDF (subido como resource_type image) renderizada como imagen pública. */
+export const pdfPageUrl = (publicId, version, page, width = 1200) =>
+  cloudinary.url(publicId, {
+    secure: true,
+    version,
+    urlAnalytics: false,
+    transformation: [{ page, width, crop: 'limit', quality: 'auto', fetch_format: 'auto' }],
   });

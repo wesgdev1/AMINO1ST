@@ -2,7 +2,7 @@ import { VERIFICATION_COOKIE, VERIFICATION_DAYS } from '../config/site';
 
 type DobResult = { ok: true; date: Date } | { ok: false; error: string };
 
-/** Formatea la entrada como "DD / MM / AAAA" mientras se escribe. */
+/** Formatea la entrada como "MM / DD / YYYY" (formato EE. UU.) mientras se escribe. */
 export function maskDob(value: string): string {
   const d = value.replace(/\D/g, '').slice(0, 8);
   const parts = [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)].filter(Boolean);
@@ -11,16 +11,16 @@ export function maskDob(value: string): string {
 
 export function parseDob(value: string): DobResult {
   const digits = value.replace(/\D/g, '');
-  if (digits.length === 0) return { ok: false, error: 'Ingresa tu fecha de nacimiento.' };
-  if (digits.length !== 8) return { ok: false, error: 'Usa el formato DD / MM / AAAA.' };
+  if (digits.length === 0) return { ok: false, error: 'Enter your date of birth.' };
+  if (digits.length !== 8) return { ok: false, error: 'Use the format MM / DD / YYYY.' };
 
-  const day = Number(digits.slice(0, 2));
-  const month = Number(digits.slice(2, 4));
+  const month = Number(digits.slice(0, 2));
+  const day = Number(digits.slice(2, 4));
   const year = Number(digits.slice(4, 8));
   const date = new Date(year, month - 1, day);
   const valid = date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
-  if (!valid || year < 1900) return { ok: false, error: 'La fecha ingresada no es válida.' };
-  if (date > new Date()) return { ok: false, error: 'La fecha no puede ser futura.' };
+  if (!valid || year < 1900) return { ok: false, error: 'The date entered is not valid.' };
+  if (date > new Date()) return { ok: false, error: 'The date cannot be in the future.' };
   return { ok: true, date };
 }
 
@@ -70,9 +70,9 @@ export function initAgeGate() {
     let dobError: string | null = null;
     const parsed = parseDob(dob.value);
     if (!parsed.ok) dobError = parsed.error;
-    else if (ageOn(parsed.date) < minAge) dobError = `Debes tener ${minAge} años o más para ingresar.`;
+    else if (ageOn(parsed.date) < minAge) dobError = `You must be ${minAge} or older to enter.`;
 
-    const confirmError = confirm.checked ? null : 'Debes confirmar la declaración para continuar.';
+    const confirmError = confirm.checked ? null : 'You must confirm the statement to continue.';
 
     setError(form, 'dob', dobError);
     setError(form, 'confirm', confirmError);

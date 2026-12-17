@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
 import { config } from '../config.js';
 import { badRequest } from '../lib/errors.js';
-import { formatCop, generateOrderCode, normalizePhone, statusLabels } from '../lib/format.js';
+import { formatUsd, generateOrderCode, normalizePhone, statusLabels } from '../lib/format.js';
 
 /** Transiciones de estado permitidas desde el CRM. */
 export const STATUS_FLOW = {
@@ -16,19 +16,19 @@ export const STATUS_FLOW = {
 };
 
 const STATUS_MESSAGES = {
-  POR_COTIZAR: 'Estamos confirmando el precio de uno o más productos. Te contactaremos por WhatsApp.',
-  PENDIENTE_PAGO: 'Pedido listo para pago. Escríbenos por WhatsApp con tu código para recibir los datos de pago.',
-  PAGADO: 'Pago confirmado. ¡Gracias!',
-  EN_PREPARACION: 'Tu pedido está en preparación.',
-  ENVIADO: 'Tu pedido fue despachado.',
-  ENTREGADO: 'Pedido entregado.',
-  CANCELADO: 'El pedido fue cancelado.',
+  POR_COTIZAR: 'We are confirming the price of one or more products. We will contact you on WhatsApp.',
+  PENDIENTE_PAGO: 'Order ready for payment. Message us on WhatsApp with your order code to receive payment details.',
+  PAGADO: 'Payment confirmed. Thank you!',
+  EN_PREPARACION: 'Your order is being prepared.',
+  ENVIADO: 'Your order has shipped.',
+  ENTREGADO: 'Order delivered.',
+  CANCELADO: 'The order was cancelled.',
 };
 
 export const whatsappUrl = (order) => {
   const lines = [
-    `Hola AMINOONE, quiero pagar mi pedido *${order.code}*.`,
-    order.totalCop != null ? `Total: ${formatCop(order.totalCop)}` : 'Quedo atento(a) a la cotización.',
+    `Hi AMINO1ST, I'd like to pay for my order *${order.code}*.`,
+    order.totalCents != null ? `Total: ${formatUsd(order.totalCents)}` : 'I look forward to your quote.',
   ];
   const base = config.whatsappNumber ? `https://wa.me/${config.whatsappNumber}` : 'https://wa.me/';
   return `${base}?text=${encodeURIComponent(lines.join('\n'))}`;
@@ -55,7 +55,7 @@ export const createOrder = async ({ customer, items, notes }, accountCustomer = 
 
   const products = await prisma.product.findMany({ where: { slug: { in: [...qtyBySlug.keys()] }, active: true } });
   const missing = [...qtyBySlug.keys()].filter((s) => !products.some((p) => p.slug === s));
-  if (missing.length) throw badRequest(`Producto no disponible: ${missing.join(', ')}`);
+  if (missing.length) throw badRequest(`Product not available: ${missing.join(', ')}`);
 
   const lineItems = products.map((p) => ({
     productId: p.id,
@@ -63,10 +63,10 @@ export const createOrder = async ({ customer, items, notes }, accountCustomer = 
     productName: p.name,
     productAmount: p.amount,
     quantity: qtyBySlug.get(p.slug),
-    unitPriceCop: p.priceCop,
+    unitPriceCents: p.priceCents,
   }));
   const totals = computeTotals(lineItems, 0);
-  const status = totals.totalCop == null ? 'POR_COTIZAR' : 'PENDIENTE_PAGO';
+  const status = totals.totalCents == null ? 'POR_COTIZAR' : 'PENDIENTE_PAGO';
   const phone = normalizePhone(customer.phone);
 
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -109,7 +109,7 @@ export const createOrder = async ({ customer, items, notes }, accountCustomer = 
             items: { create: lineItems },
             events: {
               create: [
-                { status, message: `Pedido creado. ${STATUS_MESSAGES[status]}` },
+                { status, message: `Order created. ${STATUS_MESSAGES[status]}` },
               ],
             },
           },
@@ -122,17 +122,17 @@ export const createOrder = async ({ customer, items, notes }, accountCustomer = 
       if (!collision) throw err;
     }
   }
-  throw new Error('No se pudo generar un código de pedido único');
+  throw new Error('Could not generate a unique order code');
 };
 
-export const computeTotals = (items, shippingCop, paidCop = 0) => {
-  const priced = items.every((i) => i.unitPriceCop != null);
-  const subtotalCop = priced ? items.reduce((sum, i) => sum + i.unitPriceCop * i.quantity, 0) : null;
+export const computeTotals = (items, shippingCents, paidCents = 0) => {
+  const priced = items.every((i) => i.unitPriceCents != null);
+  const subtotalCents = priced ? items.reduce((sum, i) => sum + i.unitPriceCents * i.quantity, 0) : null;
   return {
-    subtotalCop,
-    shippingCop,
-    totalCop: subtotalCop == null ? null : subtotalCop + shippingCop,
-    paidCop,
+    subtotalCents,
+    shippingCents,
+    totalCents: subtotalCents == null ? null : subtotalCents + shippingCents,
+    paidCents,
   };
 };
 
@@ -142,13 +142,13 @@ export const computeTotals = (items, shippingCop, paidCop = 0) => {
  */
 export const recalcOrder = async (tx, orderId, authorId = null) => {
   const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true, payments: true } });
-  const paid = order.payments.filter((p) => p.status === 'CONFIRMADO').reduce((s, p) => s + p.amountCop, 0);
-  const totals = computeTotals(order.items, order.shippingCop, paid);
+  const paid = order.payments.filter((p) => p.status === 'CONFIRMADO').reduce((s, p) => s + p.amountCents, 0);
+  const totals = computeTotals(order.items, order.shippingCents, paid);
 
   let status = order.status;
-  if (status === 'POR_COTIZAR' && totals.totalCop != null) status = 'PENDIENTE_PAGO';
-  if (status === 'PENDIENTE_PAGO' && totals.totalCop == null) status = 'POR_COTIZAR';
-  if (status === 'PENDIENTE_PAGO' && totals.totalCop != null && totals.totalCop > 0 && paid >= totals.totalCop) status = 'PAGADO';
+  if (status === 'POR_COTIZAR' && totals.totalCents != null) status = 'PENDIENTE_PAGO';
+  if (status === 'PENDIENTE_PAGO' && totals.totalCents == null) status = 'POR_COTIZAR';
+  if (status === 'PENDIENTE_PAGO' && totals.totalCents != null && totals.totalCents > 0 && paid >= totals.totalCents) status = 'PAGADO';
 
   await tx.order.update({ where: { id: orderId }, data: { ...totals, status } });
   if (status !== order.status) {
@@ -157,11 +157,11 @@ export const recalcOrder = async (tx, orderId, authorId = null) => {
 };
 
 export const changeStatus = async (tx, order, next, { message, isPublic = true, authorId }) => {
-  if (order.status === next) throw badRequest('El pedido ya está en ese estado');
+  if (order.status === next) throw badRequest('The order is already in that status');
   if (!STATUS_FLOW[order.status].includes(next)) {
-    throw badRequest(`No se puede pasar de "${statusLabels[order.status]}" a "${statusLabels[next]}"`);
+    throw badRequest(`Cannot change from "${statusLabels[order.status]}" to "${statusLabels[next]}"`);
   }
-  if (next === 'PENDIENTE_PAGO' && order.totalCop == null) throw badRequest('Asigna precio a todos los productos antes de pedir el pago');
+  if (next === 'PENDIENTE_PAGO' && order.totalCents == null) throw badRequest('Set a price for every product before requesting payment');
   await tx.order.update({ where: { id: order.id }, data: { status: next } });
   await tx.orderEvent.create({
     data: { orderId: order.id, status: next, message: message?.trim() || STATUS_MESSAGES[next], isPublic, authorId },
@@ -182,13 +182,13 @@ export const publicOrderView = (order) => ({
     name: i.productName,
     amount: i.productAmount,
     quantity: i.quantity,
-    unitPriceCop: i.unitPriceCop,
+    unitPriceCents: i.unitPriceCents,
   })),
-  subtotalCop: order.subtotalCop,
-  shippingCop: order.shippingCop,
-  totalCop: order.totalCop,
-  paidCop: order.paidCop,
-  balanceCop: order.totalCop == null ? null : Math.max(order.totalCop - order.paidCop, 0),
+  subtotalCents: order.subtotalCents,
+  shippingCents: order.shippingCents,
+  totalCents: order.totalCents,
+  paidCents: order.paidCents,
+  balanceCents: order.totalCents == null ? null : Math.max(order.totalCents - order.paidCents, 0),
   timeline: order.events
     .filter((e) => e.isPublic)
     .map((e) => ({ status: e.status, statusLabel: e.status ? statusLabels[e.status] : null, message: e.message, at: e.createdAt })),
