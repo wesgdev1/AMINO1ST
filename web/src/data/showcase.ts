@@ -1,10 +1,8 @@
 import type { ImageMetadata } from 'astro';
 import tesamorelinBox from '../assets/products/tesamorelin.png';
-import retatrutideBox from '../assets/products/retatrutide.png';
 import ghkCuBox from '../assets/products/ghk-cu.png';
 import nadBox from '../assets/products/nad.png';
 import tesamorelinVial from '../assets/vials/float/tesamorelin.png';
-import retatrutideVial from '../assets/vials/float/retatrutide.png';
 import ghkCuVial from '../assets/vials/float/ghk-cu.png';
 import nadVial from '../assets/vials/float/nad.png';
 
@@ -22,7 +20,6 @@ export interface ShowcaseItem {
 
 export const showcase: ShowcaseItem[] = [
   { slug: 'tesamorelin', name: 'Tesamorelin', amount: '10 mg', image: tesamorelinBox, vial: tesamorelinVial },
-  { slug: 'retatrutide', name: 'Retatrutide', amount: '10 mg', image: retatrutideBox, vial: retatrutideVial },
   { slug: 'ghk-cu', name: 'GHK-Cu', amount: '50 mg', image: ghkCuBox, vial: ghkCuVial },
   { slug: 'nad', name: 'NAD+', amount: '500 mg', image: nadBox, vial: nadVial },
 ];

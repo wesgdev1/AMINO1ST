@@ -1,10 +1,10 @@
 ---
 /**
- * Caja AMINO1ST en 3D (CSS) que se abre al cargar y recibe cuatro viales AminoFirst.
+ * Caja AMINO1ST en 3D (CSS) que se abre al cargar y recibe tres viales AminoFirst.
  *
  * Geometría (unidades de caja, --u escala con el ancho del contenedor):
  *  - Base: 620 × 340, paredes de 84 de alto.
- *  - Inserto de espuma a ras del borde, con 4 cavidades reales de 46 de profundidad
+ *  - Inserto de espuma a ras del borde, con 3 cavidades reales de 46 de profundidad
  *    (superficie con máscara SVG + paredes y fondo de cada cavidad).
  *  - Tapa tipo "telescópica": un poco más grande que la base, con faldones de 22.
  *  - Iluminación principal arriba-izquierda, oclusión ambiental y sombras de contacto.
@@ -14,21 +14,20 @@
  */
 import { Picture } from 'astro:assets';
 import tesamorelin from '../../assets/vials/tesamorelin.png';
-import retatrutide from '../../assets/vials/retatrutide.png';
 import ghkCu from '../../assets/vials/ghk-cu.png';
 import nad from '../../assets/vials/nad.png';
 
 const vials = [
   { img: tesamorelin, name: 'Tesamorelin 10 mg' },
-  { img: retatrutide, name: 'Retatrutide 10 mg' },
   { img: ghkCu, name: 'GHK-Cu 50 mg' },
   { img: nad, name: 'NAD+ 500 mg' },
 ];
 
 // --- Geometría de las cavidades (en unidades de caja) ---
 const W = 620, D = 340;
-const PAD_X = 40, PAD_Y = 34, SLOT_W = 122, SLOT_L = 272, R = 18;
-const GAP = (W - PAD_X * 2 - SLOT_W * 4) / 3;
+const PAD_Y = 34, SLOT_W = 122, SLOT_L = 272, R = 18, GAP = 44;
+// Cavidades centradas a lo ancho de la caja.
+const PAD_X = (W - SLOT_W * vials.length - GAP * (vials.length - 1)) / 2;
 const VIAL_W = 108, VIAL_H = 222;
 const slots = vials.map((_, i) => ({ x: PAD_X + i * (SLOT_W + GAP), y: PAD_Y }));
 
@@ -52,7 +51,7 @@ const insertBevels = svg(
     `<path d='${holes}' fill='none' stroke='url(#b)' stroke-width='5'/>`,
 );
 
-const label = `Open AMINO1ST box holding four AminoFirst research vials: ${vials
+const label = `Open AMINO1ST box holding three AminoFirst research vials: ${vials
   .map((v) => v.name)
   .join(', ')}.`;
 ---
